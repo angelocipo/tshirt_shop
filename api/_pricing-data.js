@@ -332,6 +332,8 @@ const PRICING = {
 
   // Maglietta Tecnica Bahrain — listino capi (unico per colore e taglia); stampa = tariffe DTF t-shirt.
   'bahrain': { nome: 'Maglietta Tecnica Bahrain', type: 'tshirt',
+    // Taglie accettate dal server: adulto e bambino restano separati (prezzi diversi).
+    sizes: ['S', 'M', 'L', 'XL', 'XXL', 'XXXL'],
     garmentTotal: (qty, sizes, rateQty, colorName) => sizePriceTotal(SIZE_PRICES.bahrain, qty, sizes, colorName),
     garmentUnitPrice: (qty) => pickTier(BAHRAIN_PRICE_TIERS, qty).price,
     cuoreUnitPrice: (qty) => pickTier(TSHIRT_CUORE_TIERS, qty).price,
@@ -339,6 +341,8 @@ const PRICING = {
     discount: (qty) => pickTier(TSHIRT_DISCOUNT_TIERS, qty).mult },
 
   'bahrain-donna': { nome: 'Maglietta Tecnica Bahrain Donna', type: 'tshirt',
+    // Taglie accettate dal server: adulto e bambino restano separati (prezzi diversi).
+    sizes: ['S', 'M', 'L', 'XL', 'XXL', 'XXXL'],
     garmentTotal: (qty, sizes, rateQty, colorName) => sizePriceTotal(SIZE_PRICES.bahrain, qty, sizes, colorName),
     garmentUnitPrice: (qty) => pickTier(BAHRAIN_PRICE_TIERS, qty).price,
     cuoreUnitPrice: (qty) => pickTier(TSHIRT_CUORE_TIERS, qty).price,
@@ -346,6 +350,8 @@ const PRICING = {
     discount: (qty) => pickTier(TSHIRT_DISCOUNT_TIERS, qty).mult },
 
   'bahrain-kids': { nome: 'Maglietta Tecnica Bahrain Bambino', type: 'tshirt',
+    // Taglie accettate dal server: adulto e bambino restano separati (prezzi diversi).
+    sizes: ['4', '8', '12', '16'],
     garmentTotal: (qty, sizes, rateQty, colorName) => sizePriceTotal(SIZE_PRICES.bahrain, qty, sizes, colorName),
     garmentUnitPrice: (qty) => pickTier(BAHRAIN_KIDS_PRICE_TIERS, qty).price,
     cuoreUnitPrice: (qty) => pickTier(TSHIRT_CUORE_TIERS, qty).price,

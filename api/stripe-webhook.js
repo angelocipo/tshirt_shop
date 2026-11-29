@@ -171,8 +171,10 @@ module.exports = async (req, res) => {
           // No SDI code = "consumatore finale", invoice made available via portal instead of pushed by SDI.
           sdiCode: md.inv_sdi || '0000000',
         },
-        lines: lineItems.data.map((li) => ({
+        lines: lineItems.data.map((li, i) => ({
           description: li.description,
+          // Pezzi calcolati dal server al checkout (metadata.line_pz), non letti dalla descrizione.
+          ...(parseInt(String(md.line_pz || '').split(',')[i], 10) > 0 ? { pieces: parseInt(String(md.line_pz).split(',')[i], 10) } : {}),
           quantity: li.quantity,
           unitPrice: li.amount_total / 100 / li.quantity,
           vatRate: 22, // prices are VAT-inclusive; _fattura-xml scorpora. Adjust if any product carries a different aliquota
@@ -286,6 +288,10 @@ function cornerRow() {
   </tr>`;
 }
 
+function safeLink(v) {
+  try { const u = new URL(String(v || '')); return u.protocol === 'https:' || u.protocol === 'http:' ? u.href : ''; } catch (e) { return ''; }
+}
+
 function esc(s) {
   return String(s == null ? '' : s)
     .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
@@ -321,10 +327,12 @@ function orderEmailHtml(order, total, md) {
   md = md || {};
   const designRows = [];
   if (md.design_ref) {
-    designRows.push(`Riferimento file: <strong style="color:${INK};">${md.design_ref}</strong>${md.design_files ? ` — ${md.design_files}` : ''}`);
+    designRows.push(`Riferimento file: <strong style="color:${INK};">${esc(md.design_ref)}</strong>${md.design_files ? ` — ${esc(md.design_files)}` : ''}`);
   }
-  if (md.design_link) {
-    designRows.push(`Link file: <a href="${md.design_link}" style="color:${STEEL};">${md.design_link}</a>`);
+  // Il link arriva dal cliente: solo URL http(s) validi, sempre escapati (attributo e testo).
+  const designLink = safeLink(md.design_link);
+  if (designLink) {
+    designRows.push(`Link file: <a href="${esc(designLink)}" style="color:${STEEL};">${esc(designLink)}</a>`);
   }
   const noteBlock = md.customer_note
     ? `<tr><td style="padding:22px 32px 0;">
@@ -380,7 +388,7 @@ function orderEmailHtml(order, total, md) {
             <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;">
               ${billingRows.map(([k, v]) => `<tr>
                 <td style="padding:7px 0;border-bottom:1px solid ${RULE};font:600 12px/1.4 ${BODY_FONT};letter-spacing:.06em;text-transform:uppercase;color:${MUTED};width:140px;">${k}</td>
-                <td style="padding:7px 0;border-bottom:1px solid ${RULE};font:400 14px/1.4 ${BODY_FONT};color:${INK};">${v}</td>
+                <td style="padding:7px 0;border-bottom:1px solid ${RULE};font:400 14px/1.4 ${BODY_FONT};color:${INK};">${esc(v)}</td>
               </tr>`).join('')}
             </table>
             <div style="padding-top:10px;font:400 13px/1.6 ${BODY_FONT};color:${MUTED};">Serve una correzione? Rispondi a questa email entro un giorno lavorativo, prima dell'emissione.</div>
@@ -404,7 +412,7 @@ function orderEmailHtml(order, total, md) {
             <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;">
               ${senderRows.map(([k, v]) => `<tr>
                 <td style="padding:7px 0;border-bottom:1px solid ${RULE};font:600 12px/1.4 ${BODY_FONT};letter-spacing:.06em;text-transform:uppercase;color:${MUTED};width:140px;">${k}</td>
-                <td style="padding:7px 0;border-bottom:1px solid ${RULE};font:400 14px/1.4 ${BODY_FONT};color:${INK};">${v}</td>
+                <td style="padding:7px 0;border-bottom:1px solid ${RULE};font:400 14px/1.4 ${BODY_FONT};color:${INK};">${esc(v)}</td>
               </tr>`).join('')}
             </table>
             <div style="padding-top:10px;font:400 13px/1.6 ${BODY_FONT};color:${MUTED};">Nessun nostro riferimento comparirà sul pacco: mittente e documento di trasporto riportano questi dati.</div>

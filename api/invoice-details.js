@@ -52,11 +52,15 @@ async function fromStripe(sid) {
 async function fromNexi(codTrans) {
   const { list } = require('@vercel/blob');
   const { blobs } = await list({ prefix: `nexi-orders/${codTrans}` });
-  const json = blobs.find((b) => b.pathname.endsWith('.json'));
-  const sent = blobs.find((b) => b.pathname.endsWith('.sent'));
+  // Solo file di QUESTA transazione: "<codTrans>.json" / "<codTrans>-<suffisso>.json", mai un altro
+  // ordine che inizia con le stesse lettere (un prefisso parziale non deve bastare).
+  const own = (ext) => blobs.find((b) => new RegExp(`^nexi-orders/${codTrans}(-[A-Za-z0-9]+)?\\.${ext}$`).test(b.pathname));
+  const json = own('json');
+  const sent = own('sent');
   if (!json) return { error: 'Ordine non trovato.', status: 404 };
   if (!sent) return { error: 'Stiamo ancora ricevendo la conferma del pagamento da Nexi. Riprova tra un minuto.', status: 409 };
   const stored = await (await fetch(json.url, { cache: 'no-store' })).json();
+  if (!stored || stored.orderId !== codTrans) return { error: 'Ordine non trovato.', status: 404 };
   let brand = '';
   try { const t = await (await fetch(sent.url, { cache: 'no-store' })).text(); brand = (JSON.parse(t) || {}).brand || ''; } catch (e) { /* vecchio formato: solo data */ }
   const isCard = /visa|master|maestro|amex|american|diners|jcb|carta|card|vpay/i.test(brand);
@@ -103,7 +107,8 @@ module.exports = async (req, res) => {
     const sid = clip(b.session_id, 200);
     let paid;
     if (/^cs_[A-Za-z0-9_]+$/.test(sid)) paid = await fromStripe(sid);
-    else if (/^TS[A-Z0-9]{6,26}$/.test(sid)) paid = await fromNexi(sid);
+    // ID Nexi completo: "TS" + data (8) + 12 caratteri casuali (vedi create-nexi-payment.js).
+    else if (/^TS[A-Z0-9]{18,25}$/.test(sid)) paid = await fromNexi(sid);
     else if (b.paypal && b.paypal.orderID) paid = fromPaypal(b.paypal);
     else { res.status(400).json({ error: 'Ordine non trovato.' }); return; }
     if (paid.error) { res.status(paid.status || 400).json({ error: paid.error }); return; }

@@ -15,14 +15,8 @@ function getStripe() {
   return stripe;
 }
 
-// Spedizione calcolata dal server, mai dal browser: UE 25 €; Italia gratuita da 50 € di prodotti, altrimenti 8 €.
-// Carrello con solo il prodotto di test settimanale: nessuna spedizione.
-function serverShippingFee(priced, shippingZone) {
-  if (priced.length && priced.every((p) => p.productId === 'test-settimanale')) return 0;
-  if (shippingZone === 'ue') return 25;
-  const subtotalCents = priced.reduce((t, p) => t + (p.unitAmountCents || 0), 0);
-  return subtotalCents >= 5000 ? 0 : 8;
-}
+// Spedizione, indirizzi di ritorno e link file: ricalcolati dal server in _checkout-guard.js.
+const G = require('./_checkout-guard');
 
 module.exports = async (req, res) => {
   if (req.method !== 'POST') {
@@ -42,7 +36,7 @@ module.exports = async (req, res) => {
       : [{ productId, tierIndex, sizeIndex, formula, deliveryIndex }];
     const priced = priceCart(cart);
 
-    const origin = req.headers.origin || `https://${req.headers.host}`;
+    const origin = G.safeOrigin(req);
 
     const lineItems = priced.map((p) => ({
       price_data: {
@@ -66,12 +60,13 @@ module.exports = async (req, res) => {
       if (bits.length) lineItems[0].price_data.product_data.description = bits.join(' · ').slice(0, 480);
     }
     // Zona UE: tariffa fissa 25 € imposta lato server, qualunque valore arrivi dal client.
-    const shipFee = serverShippingFee(priced, shippingZone);
+    const zone = G.shippingZoneFor(shippingZone, customer);
+    const shipFee = G.serverShippingFee(priced, zone);
     if (shipFee > 0) {
       lineItems.push({
         price_data: {
           currency: 'eur',
-          product_data: { name: shippingZone === 'ue' ? 'Spedizione UE' : 'Spedizione Italia' },
+          product_data: { name: zone === 'ue' ? 'Spedizione UE' : 'Spedizione Italia' },
           unit_amount: Math.round(shipFee * 100),
         },
         quantity: 1,
@@ -125,10 +120,12 @@ module.exports = async (req, res) => {
     }
     if (designRef) metadata.design_ref = String(designRef).slice(0, 490);
     if (Array.isArray(designFiles) && designFiles.length) metadata.design_files = designFiles.join(', ').slice(0, 490);
-    if (designLink && /^https?:\/\//i.test(String(designLink))) metadata.design_link = String(designLink).slice(0, 490);
+    { const dl = G.safeDesignLink(designLink); if (dl) metadata.design_link = dl; }
     if (customerNote) metadata.customer_note = String(customerNote).slice(0, 490);
     metadata.shipping_fee = String(shipFee);
-    metadata.shipping_zone = shippingZone || '';
+    metadata.shipping_zone = zone;
+    // Pezzi per riga (stesso ordine delle righe Stripe): letti da stripe-webhook.js per DDT e peso.
+    metadata.line_pz = priced.map((p) => (p.pieces > 0 ? String(p.pieces) : '')).join(',').slice(0, 490);
 
     const session = await stripe.checkout.sessions.create({
       mode: 'payment',

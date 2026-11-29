@@ -3,7 +3,11 @@
 // un peso per pezzo: se l'ordine ne contiene, resta il peso di default da correggere a mano.
 
 // Pezzi di una riga: il carrello manda una riga per modello con "10pz" nella descrizione.
+// Prima il numero di pezzi calcolato dal server (l.pieces, da _price-item.js): la descrizione
+// contiene testo scritto dal cliente (colore, taglia) e non deve decidere la quantità del DDT.
 function pieces(l) {
+  const n = parseInt(l && l.pieces, 10);
+  if (n > 0) return n;
   const m = /(\d+)\s*pz/i.exec(String((l && l.description) || ''));
   return m ? parseInt(m[1], 10) : (Number(l && l.quantity) || 1);
 }

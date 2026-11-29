@@ -3,6 +3,35 @@ const { PRICING, angoliArrotondatiPrice, qtyGroup } = require('./_pricing-data')
 
 // Prezzo e descrizione di UNA riga d'ordine, calcolati dal listino server.
 // Il carrello manda `items: [...]`: ogni riga passa di qui, nessun importo arriva dal client.
+// Testo libero del cliente (colore, taglia): niente "10pz" o simili, che i documenti
+// potrebbero scambiare per la quantità.
+function cleanLabel(v) {
+  return String(v || '').replace(/[\r\n]+/g, ' ').replace(/(\d)\s*pz/gi, '$1').trim().slice(0, 40);
+}
+
+// Mappa taglie → quantità, validata sul listino del prodotto: se il prodotto ha un elenco
+// taglie (product.sizes), ogni taglia fuori elenco viene rifiutata (es. taglie bambino 4/8/12/16
+// su una Bahrain adulto). Restituisce solo le righe con quantità > 0, oppure null.
+function validSizeMap(product, sizes) {
+  if (!sizes || typeof sizes !== 'object') return null;
+  const out = {};
+  for (const k of Object.keys(sizes).slice(0, 30)) {
+    const n = Math.max(0, Math.min(9999, parseInt(sizes[k], 10) || 0));
+    if (!n) continue;
+    if (!/^[A-Za-z0-9/]{1,6}$/.test(k) || (Array.isArray(product.sizes) && !product.sizes.includes(k))) {
+      const e = new Error('Taglia non disponibile per questo prodotto: ' + String(k).slice(0, 10));
+      e.status = 400;
+      throw e;
+    }
+    out[k] = n;
+  }
+  return Object.keys(out).length ? out : null;
+}
+
+function sizeMapLabel(map) {
+  return map ? Object.keys(map).map((s) => `${s}×${map[s]}`).join(' ') : '';
+}
+
 function priceItem(input) {
   const { productId, tierIndex, sizeIndex, formula, deliveryIndex } = input || {};
   const product = PRICING[productId];
@@ -11,7 +40,8 @@ function priceItem(input) {
     e.status = 400;
     throw e;
   }
-  let unitAmountCents, description;
+  // pieces: pezzi fisici calcolati dal server (DDT, peso pacco). Mai ricavati dal testo della descrizione.
+  let unitAmountCents, description, pieces;
     if (product.type === 'formula') {
       const qty = Math.max(1, parseInt(formula?.qty, 10) || 1);
       const strutturaIdx = formula?.strutturaIdx === 1 ? 1 : 0;
@@ -277,26 +307,22 @@ function priceItem(input) {
       }
       // Alcuni prodotti (alta visibilità) hanno un prezzo capo diverso per taglia:
       // se il listino espone garmentTotal si usa quello, altrimenti prezzo unico × quantità.
+      const sizeMap = validSizeMap(product, f.sizes);
       const garmentTotal = typeof product.garmentTotal === 'function'
-        ? product.garmentTotal(qty, f.sizes, rateQty, f.colorName)
+        ? product.garmentTotal(qty, sizeMap, rateQty, f.colorName)
         : product.garmentUnitPrice(rateQty, isWhite) * qty;
       unitAmountCents = Math.round((garmentTotal + printTotal * qty) * 100);
-      const color = (f.colorName || '').toString().slice(0, 40);
+      const color = cleanLabel(f.colorName);
       // The configurator sends `sizes` as a per-size quantity map ({S:1, M:2}), not a single
       // `size` string — reading f.size always came back empty and printed the literal word
       // "taglia" on the confirmation and the invoice. Build the real breakdown from the map,
       // and keep f.size as a fallback in case a simpler caller sends one.
-      const sizeMap = f.sizes && typeof f.sizes === 'object' ? f.sizes : null;
-      let sizeLabel = '';
-      if (sizeMap) {
-        // Anche 5XL e taglie bambino, altrimenti spariscono da conferma e fattura.
-        sizeLabel = ['XS', 'S', 'M', 'L', 'XL', 'XXL', 'XXXL', 'XXXXL', 'XXXXXL', '1/2', '3/4', '5/6', '7/8', '9/10', '11/12']
-          .filter((s) => (parseInt(sizeMap[s], 10) || 0) > 0)
-          .map((s) => `${s}×${parseInt(sizeMap[s], 10)}`)
-          .join(' ');
-      }
-      if (!sizeLabel) sizeLabel = (f.size || '').toString().slice(0, 40);
+      // Etichetta taglie costruita dalla STESSA mappa usata per il prezzo (già validata sopra),
+      // incluse le taglie bambino numeriche (4, 8, 12, 16). Il testo libero f.size si usa solo
+      // quando la mappa manca del tutto, e senza cifre "pz" che potrebbero confondere i documenti.
+      const sizeLabel = sizeMapLabel(sizeMap) || (sizeMap ? '' : cleanLabel(f.size));
       description = `${product.nome} — ${color || 'colore'}, ${sizeLabel || 'taglia non indicata'}, ${qty}pz${parts.length ? ', stampa: ' + parts.join('+') : ''}`;
+      pieces = qty;
     } else if (product.type === 'promo100') {
       const f = formula || {};
       const rawQty = parseInt(f.qty, 10);
@@ -344,6 +370,7 @@ function priceItem(input) {
       description = mxParts.length
         ? `${product.nome} — ${qty}pz, ${mxParts.join(' | ')}, stampa: ${choice.label}`.slice(0, 480)
         : `${product.nome} — ${qty}pz, ${color || 'colore'}, ${sizeLabel || 'taglie da definire'}, stampa: ${choice.label}`;
+      pieces = qty;
     } else if (product.type === 'promoTiers') {
       const f = formula || {};
       const sizeMap = f.sizes && typeof f.sizes === 'object' ? f.sizes : {};
@@ -364,6 +391,7 @@ function priceItem(input) {
       description = mxLabel
         ? `${product.nome} — ${product.capo || 'Felpa Urban'}, ${qty}pz, ${mxLabel}, stampa: ${pChoice ? pChoice.label : product.printLabel}`.slice(0, 480)
         : `${product.nome} — ${product.capo || 'Felpa Urban'}, ${qty}pz, ${color}, ${sizeLabel || 'taglie da definire'}, stampa: ${pChoice ? pChoice.label : product.printLabel}`;
+      pieces = qty;
     } else if (product.type === 'spritz') {
       const f = formula || {};
       const capo = product.capi[f.capo];
@@ -377,6 +405,7 @@ function priceItem(input) {
       const testo = (f.testo || '').toString().replace(/[\r\n]+/g, ' ').trim().slice(0, 20);
       unitAmountCents = Math.round(capo.price * qty * 100);
       description = `${product.nome} — ${capo.label}, ${color}, ${cells.map(([s, n]) => s + '×' + n).join(' ')}, ${qty}pz${testo ? ', testo: ' + testo : ''}`;
+      pieces = qty;
     } else if (product.type === 'cap') {
       const f = formula || {};
       const qty = Math.max(1, Math.min(9999, parseInt(f.qty, 10) || 1));
@@ -384,8 +413,9 @@ function priceItem(input) {
       const stampa = !!f.stampa;
       const unit = product.garmentUnitPrice(rateQtyCap) + (stampa ? product.printUnitPrice(rateQtyCap) : 0);
       unitAmountCents = Math.round(unit * qty * 100);
-      const color = (f.colorName || '').toString().slice(0, 40);
+      const color = cleanLabel(f.colorName);
       description = `${product.nome} — ${color || 'colore'}, taglia unica, ${qty}pz${stampa ? ', stampa fronte 12×8 cm' : ''}`;
+      pieces = qty;
     } else if (product.type === 'size') {
       const idx = Number.isInteger(sizeIndex) ? sizeIndex : 0;
       const variant = product.variants[Math.min(Math.max(idx, 0), product.variants.length - 1)];
@@ -397,7 +427,7 @@ function priceItem(input) {
       throw e;
     }
 
-  return { unitAmountCents, description };
+  return { unitAmountCents, description, pieces };
 }
 
 // Prezza un carrello intero: le righe dello stesso gruppo (adulto + bambino dello
