@@ -805,7 +805,9 @@ Object.assign(PRICING, {
 // Collezione Roma Sacra — stesso listino del capo base, nessun minimo (anche 1 pz).
 Object.assign(PRICING, {
   'maglietta-roma-sacra': { ...PRICING['tshirt'], nome: 'Maglietta Roma Sacra' },
-  'felpa-roma-sacra': {"XS":9.15,"S":9.15,"M":9.15,"L":9.15,"XL":9.15,"XXL":9.15,"XXXL":10.07,"XXXXL":10.68},
+  // Era solo una tabella taglie incollata qui (non un prodotto): il checkout rifiutava ogni ordine.
+  // La Felpa Roma Sacra è una Felpa Urban con grafica: stesso listino capo e stampa.
+  'felpa-roma-sacra': { ...PRICING['felpa-urban'], nome: 'Felpa Roma Sacra' },
   'polo-roma-sacra': { ...PRICING['star-polo'], nome: 'Polo Roma Sacra' },
   'cappellino-roma-sacra': { ...PRICING['basica-cap'], nome: 'Cappellino Roma Sacra' },
   'shopper-roma-sacra': { ...PRICING['shopper-hill'], nome: 'Shopper Roma Sacra' },
