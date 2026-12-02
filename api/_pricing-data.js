@@ -188,6 +188,9 @@ const HV_BASE = {
   'felpa-clasica': {"XS":7.26,"S":7.26,"M":7.26,"L":7.26,"XL":7.26,"XXL":7.26,"XXXL":7.93},
   'felpa-clasica-kids': {"1/2":6.04,"3/4":6.04,"5/6":6.04,"7/8":6.04,"9/10":6.04,"11/12":6.04},
   'felpa-aneto': {"XS":10.37,"S":10.37,"M":10.37,"L":10.37,"XL":10.37,"XXL":10.37,"XXXL":11.22},
+  // Felpa Himalaya (Roly SM1095, micropile, senza stampa) — costo 4,35 € (bambino 3,67 €) × 1,6 × IVA 22%; nessuna scala quantità.
+  'felpa-himalaya': {"XS":8.49,"S":8.49,"M":8.49,"L":8.49,"XL":8.49,"XXL":8.49,"XXXL":8.49},
+  'felpa-himalaya-kids': {"3/4":7.16,"5/6":7.16,"7/8":7.16,"9/10":7.16,"11/12":7.16},
   'felpa-fuji': {"S":12.99,"M":12.99,"L":12.99,"XL":12.99,"XXL":12.99,"XXXL":13.66},
   'hv-foran-ls': {"XS":12.14,"S":12.14,"M":12.14,"L":12.14,"XL":12.14,"XXL":12.14,"XXXL":12.81},
   'gilet-jannu': {"XS":6.04,"S":6.04,"M":6.04,"L":6.04,"XL":6.04,"XXL":6.04},
@@ -206,6 +209,8 @@ const ROLY18_QTY_MULT = [
   { min: 100, mult: 1.5 },
 ];
 const ROLY18_SLUGS = ['felpa-fuji', 'gilet-jannu'];
+// Prezzo già finale in HV_BASE (costo × 1,6 × IVA): moltiplicatore 1 a ogni quantità.
+const FLAT_SLUGS = ['felpa-himalaya', 'felpa-himalaya-kids'];
 // Polo Prince ed Extreme: scala 1,8 (1,80 → 1,50), uguale a tutti i Roly.
 const POLO_QTY_MULT = [
   { min: 1, mult: 1.5 }, { min: 2, mult: 1.5 }, { min: 5, mult: 1.5 },
@@ -231,6 +236,7 @@ function slugMult(slug, qty) {
     const tiers = slug === 'pegaso-polo-kids' ? PEGASO_KIDS_QTY_MULT : PEGASO_QTY_MULT;
     let t = tiers[0]; for (const x of tiers) if (qty >= x.min) t = x; return t.mult;
   }
+  if (FLAT_SLUGS.includes(slug)) return 1;
   const tiers = ROLY18_SLUGS.includes(slug) ? ROLY18_QTY_MULT
     : CAMICIE_SLUGS.includes(slug) ? CAMICIE_QTY_MULT
     : POLO_SLUGS.includes(slug) ? POLO_QTY_MULT : HV_QTY_MULT;
@@ -745,6 +751,22 @@ const PRICING = {
     areaUnitPrice: (wIdx, hIdx) => TSHIRT_AREA_TABLE[wIdx][hIdx],
     discount: (qty) => pickTier(TSHIRT_DISCOUNT_TIERS, qty).mult },
 
+  // Felpa Himalaya (Roly SM1095) — capo senza stampa: le zone di stampa vengono ignorate (noPrint).
+  'felpa-himalaya': { nome: 'Felpa Himalaya', type: 'tshirt', noPrint: true,
+    garmentTotal: (qty, sizes, rateQty) => hvGarmentTotal('felpa-himalaya', qty, sizes, rateQty),
+    garmentUnitPrice: (qty) => hvGarmentTotal('felpa-himalaya', 1, null) * slugMult('felpa-himalaya', qty) / slugMult('felpa-himalaya', 1),
+    cuoreUnitPrice: (qty) => pickTier(TSHIRT_CUORE_TIERS, qty).price,
+    areaUnitPrice: (wIdx, hIdx) => TSHIRT_AREA_TABLE[wIdx][hIdx],
+    discount: (qty) => pickTier(TSHIRT_DISCOUNT_TIERS, qty).mult },
+
+  // Felpa Himalaya Bambino (Roly SM1095) — capo senza stampa: le zone di stampa vengono ignorate (noPrint).
+  'felpa-himalaya-kids': { nome: 'Felpa Himalaya Bambino', type: 'tshirt', noPrint: true,
+    garmentTotal: (qty, sizes, rateQty) => hvGarmentTotal('felpa-himalaya-kids', qty, sizes, rateQty),
+    garmentUnitPrice: (qty) => hvGarmentTotal('felpa-himalaya-kids', 1, null) * slugMult('felpa-himalaya-kids', qty) / slugMult('felpa-himalaya-kids', 1),
+    cuoreUnitPrice: (qty) => pickTier(TSHIRT_CUORE_TIERS, qty).price,
+    areaUnitPrice: (wIdx, hIdx) => TSHIRT_AREA_TABLE[wIdx][hIdx],
+    discount: (qty) => pickTier(TSHIRT_DISCOUNT_TIERS, qty).mult },
+
   // Felpa Fuji (Roly SU1105) — costo 10,65 € + IVA −20% = 10,39 (XXXL 11,20 + IVA → 10,93); moltiplicatore 1,8: 1,80 → 1,50.
   'felpa-fuji': { nome: 'Felpa Fuji', type: 'tshirt',
     garmentTotal: (qty, sizes, rateQty) => hvGarmentTotal('felpa-fuji', qty, sizes, rateQty),
@@ -839,6 +861,7 @@ const QTY_GROUPS = {
   'nebraska': 'nebraska', 'nebraska-kids': 'nebraska',
   'felpa-ulan': 'felpa-ulan', 'felpa-ulan-kids': 'felpa-ulan',
   'felpa-clasica': 'felpa-clasica', 'felpa-clasica-kids': 'felpa-clasica',
+  'felpa-himalaya': 'felpa-himalaya', 'felpa-himalaya-kids': 'felpa-himalaya',
 };
 function qtyGroup(productId) { return QTY_GROUPS[productId] || productId; }
 

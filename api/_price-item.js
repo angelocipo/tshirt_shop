@@ -255,7 +255,8 @@ function priceItem(input) {
       // di prezzo (capo e stampa) si legge su groupQty, la riga resta di qty pezzi.
       const rateQty = Math.max(qty, parseInt(input && input.groupQty, 10) || 0);
       const isWhite = !!f.isWhite;
-      const z = f.zones || {};
+      // Capi venduti senza stampa (noPrint): nessuna zona viene addebitata né descritta.
+      const z = product.noPrint ? {} : (f.zones || {});
       // Misure stampabili del prodotto (borse e zaini ne hanno di più piccole), allineate a W_BREAKS / H_BREAKS in pagina.
       const W_BREAKS = (product.breaks || TSHIRT_BREAKS).w;
       const H_BREAKS = (product.breaks || TSHIRT_BREAKS).h;
