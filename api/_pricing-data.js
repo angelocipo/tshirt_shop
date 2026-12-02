@@ -23,6 +23,28 @@ const TSHIRT_AREA_TABLE = [
   [16,16,17,18,19,22,24,26,28,30,32,34],[16,17,18,20.5,22,25,26,28,30,32,34,36],
   [17,18,18,22.5,24.75,28,28,30,32,34,36,38],[18,18,19,25,26,28,30,32,34,36,38,40],
 ];
+// Prezzo minimo stampa DTF: almeno il 50% di margine sul film (foglio 57×100 cm = € 23,18 IVA incl.,
+// 1 cm tra le stampe). Deve coincidere con dtfMinPrice nelle pagine prodotto.
+function dtfMinPrice(wCm, hCm) {
+  const per = Math.max(Math.floor(57 / (wCm + 1)) * Math.floor(100 / (hCm + 1)), Math.floor(57 / (hCm + 1)) * Math.floor(100 / (wCm + 1)), 1);
+  return Math.ceil(23.18 * 2 / per * 20) / 20;
+}
+// Misure stampabili (cm) che corrispondono agli indici delle tabelle area: magliette & co. e, per borse e zaini,
+// le stesse di W_BREAKS / H_BREAKS nelle rispettive pagine.
+const TSHIRT_BREAKS = { w: [8, 10, 15, 20, 22, 25, 30, 32, 35, 38], h: [8, 10, 15, 20, 22, 25, 30, 32, 35, 40, 45, 48] };
+// Borse e zaini: tabella e sconti come nelle pagine (shopper-*.html, zaino-*.html).
+const BAG_AREA_TABLE = [
+  [12, 12, 12, 13, 14, 14],
+  [12, 12, 13, 14, 14, 14],
+  [12, 13, 14, 14, 14, 16],
+  [13, 14, 14, 14, 16, 16],
+  [14, 14, 14, 16, 16, 16],
+  [14, 14, 16, 16, 16, 17],
+];
+const BAG_DISCOUNT_TIERS = [
+  { min: 1, mult: 1 }, { min: 2, mult: 0.67 }, { min: 5, mult: 0.61 },
+  { min: 10, mult: 0.56 }, { min: 20, mult: 0.44 }, { min: 50, mult: 0.39 }, { min: 100, mult: 0.33 },
+];
 const TSHIRT_DISCOUNT_TIERS = [
   { min: 1, mult: 1 }, { min: 2, mult: 0.67 }, { min: 5, mult: 0.52 },
   { min: 10, mult: 0.47 }, { min: 20, mult: 0.40 }, { min: 50, mult: 0.39 }, { min: 100, mult: 0.33 },
@@ -63,7 +85,7 @@ const SHOPPER_MISO_PRICE_TIERS = [
   { min: 150, price: 1.41 }, { min: 200, price: 1.41 }, { min: 250, price: 1.41 }, { min: 300, price: 1.41 }, { min: 350, price: 1.41 }, { min: 500, price: 1.41 }, { min: 1000, price: 1.41 },
 ];
 // Sconto stampa Miso: come TSHIRT_DISCOUNT_TIERS + fasce 150–1000 (350 pz × 20×20 = 720 €).
-const SHOPPER_MISO_DISCOUNT_TIERS = [...TSHIRT_DISCOUNT_TIERS,
+const SHOPPER_MISO_DISCOUNT_TIERS = [...BAG_DISCOUNT_TIERS,
   { min: 150, mult: 0.25928571 }, { min: 200, mult: 0.19428571 }, { min: 250, mult: 0.13642857 }, { min: 300, mult: 0.09642857 }, { min: 350, mult: 0.06836735 }, { min: 500, mult: 0.06428571 }, { min: 1000, mult: 0.06071429 },
 ];
 // Shopper Hill (Stamina 7601) — prezzo shopper senza stampa: costo fornitore 0,3632€ × moltiplicatori Hamelin.
@@ -73,7 +95,7 @@ const SHOPPER_HILL_PRICE_TIERS = [
   { min: 150, price: 0.66 }, { min: 200, price: 0.66 }, { min: 250, price: 0.66 }, { min: 300, price: 0.66 }, { min: 350, price: 0.66 }, { min: 500, price: 0.66 }, { min: 1000, price: 0.66 },
 ];
 // Sconto stampa Hill: stessa scala graduale della Miso.
-const SHOPPER_HILL_DISCOUNT_TIERS = [...TSHIRT_DISCOUNT_TIERS,
+const SHOPPER_HILL_DISCOUNT_TIERS = [...BAG_DISCOUNT_TIERS,
   { min: 150, mult: 0.25928571 }, { min: 200, mult: 0.19428571 }, { min: 250, mult: 0.13642857 }, { min: 300, mult: 0.09642857 }, { min: 350, mult: 0.06836735 }, { min: 500, mult: 0.06428571 }, { min: 1000, mult: 0.06071429 },
 ];
 // Zaino Siox (Stamina MO1869) — costo 2,9579 € + IVA = 3,61 € × scala 1,8. Allineato a BAG_PRICE_TIERS in zaino-siox.html.
@@ -332,8 +354,6 @@ const PRICING = {
 
   // Maglietta Tecnica Bahrain — listino capi (unico per colore e taglia); stampa = tariffe DTF t-shirt.
   'bahrain': { nome: 'Maglietta Tecnica Bahrain', type: 'tshirt',
-    // Taglie accettate dal server: adulto e bambino restano separati (prezzi diversi).
-    sizes: ['S', 'M', 'L', 'XL', 'XXL', 'XXXL'],
     garmentTotal: (qty, sizes, rateQty, colorName) => sizePriceTotal(SIZE_PRICES.bahrain, qty, sizes, colorName),
     garmentUnitPrice: (qty) => pickTier(BAHRAIN_PRICE_TIERS, qty).price,
     cuoreUnitPrice: (qty) => pickTier(TSHIRT_CUORE_TIERS, qty).price,
@@ -341,8 +361,6 @@ const PRICING = {
     discount: (qty) => pickTier(TSHIRT_DISCOUNT_TIERS, qty).mult },
 
   'bahrain-donna': { nome: 'Maglietta Tecnica Bahrain Donna', type: 'tshirt',
-    // Taglie accettate dal server: adulto e bambino restano separati (prezzi diversi).
-    sizes: ['S', 'M', 'L', 'XL', 'XXL', 'XXXL'],
     garmentTotal: (qty, sizes, rateQty, colorName) => sizePriceTotal(SIZE_PRICES.bahrain, qty, sizes, colorName),
     garmentUnitPrice: (qty) => pickTier(BAHRAIN_PRICE_TIERS, qty).price,
     cuoreUnitPrice: (qty) => pickTier(TSHIRT_CUORE_TIERS, qty).price,
@@ -350,8 +368,6 @@ const PRICING = {
     discount: (qty) => pickTier(TSHIRT_DISCOUNT_TIERS, qty).mult },
 
   'bahrain-kids': { nome: 'Maglietta Tecnica Bahrain Bambino', type: 'tshirt',
-    // Taglie accettate dal server: adulto e bambino restano separati (prezzi diversi).
-    sizes: ['4', '8', '12', '16'],
     garmentTotal: (qty, sizes, rateQty, colorName) => sizePriceTotal(SIZE_PRICES.bahrain, qty, sizes, colorName),
     garmentUnitPrice: (qty) => pickTier(BAHRAIN_KIDS_PRICE_TIERS, qty).price,
     cuoreUnitPrice: (qty) => pickTier(TSHIRT_CUORE_TIERS, qty).price,
@@ -763,19 +779,23 @@ const PRICING = {
     printUnitPrice: (qty) => pickTier(BASICA_CAP_PRINT_TIERS, qty).price },
   'zaino-siox': { nome: 'Zaino Siox', type: 'tshirt',
     garmentUnitPrice: (qty) => pickTier(ZAINO_SIOX_PRICE_TIERS, qty).price,
-    areaUnitPrice: (wIdx, hIdx) => TSHIRT_AREA_TABLE[wIdx][hIdx],
-    discount: (qty) => pickTier(TSHIRT_DISCOUNT_TIERS, qty).mult },
+    areaUnitPrice: (wIdx, hIdx) => BAG_AREA_TABLE[wIdx][hIdx],
+    breaks: { w: [8, 10, 15, 20], h: [8, 10, 15, 20, 22, 25] },
+    discount: (qty) => pickTier(BAG_DISCOUNT_TIERS, qty).mult },
   'zaino-hamelin': { nome: 'Zaino Hamelin', type: 'tshirt',
     garmentUnitPrice: (qty) => pickTier(ZAINO_HAMELIN_PRICE_TIERS, qty).price,
-    areaUnitPrice: (wIdx, hIdx) => TSHIRT_AREA_TABLE[wIdx][hIdx],
-    discount: (qty) => pickTier(TSHIRT_DISCOUNT_TIERS, qty).mult },
+    areaUnitPrice: (wIdx, hIdx) => BAG_AREA_TABLE[wIdx][hIdx],
+    breaks: { w: [8, 10, 15, 20, 22, 25], h: [8, 10, 15, 20, 22, 25] },
+    discount: (qty) => pickTier(BAG_DISCOUNT_TIERS, qty).mult },
   'shopper-miso': { nome: 'Shopper Miso', type: 'tshirt',
     garmentUnitPrice: (qty) => pickTier(SHOPPER_MISO_PRICE_TIERS, qty).price,
-    areaUnitPrice: (wIdx, hIdx) => TSHIRT_AREA_TABLE[wIdx][hIdx],
+    areaUnitPrice: (wIdx, hIdx) => BAG_AREA_TABLE[wIdx][hIdx],
+    breaks: { w: [8, 10, 15, 20, 22, 23.5], h: [8, 10, 15, 20, 22, 26.5] },
     discount: (qty) => pickTier(SHOPPER_MISO_DISCOUNT_TIERS, qty).mult },
   'shopper-hill': { nome: 'Shopper Hill', type: 'tshirt',
     garmentUnitPrice: (qty) => pickTier(SHOPPER_HILL_PRICE_TIERS, qty).price,
-    areaUnitPrice: (wIdx, hIdx) => TSHIRT_AREA_TABLE[wIdx][hIdx],
+    areaUnitPrice: (wIdx, hIdx) => BAG_AREA_TABLE[wIdx][hIdx],
+    breaks: { w: [8, 10, 15, 20, 22, 25], h: [8, 10, 15, 20, 22, 25] },
     discount: (qty) => pickTier(SHOPPER_HILL_DISCOUNT_TIERS, qty).mult },
 };
 
@@ -805,8 +825,6 @@ Object.assign(PRICING, {
 // Collezione Roma Sacra — stesso listino del capo base, nessun minimo (anche 1 pz).
 Object.assign(PRICING, {
   'maglietta-roma-sacra': { ...PRICING['tshirt'], nome: 'Maglietta Roma Sacra' },
-  // Era solo una tabella taglie incollata qui (non un prodotto): il checkout rifiutava ogni ordine.
-  // La Felpa Roma Sacra è una Felpa Urban con grafica: stesso listino capo e stampa.
   'felpa-roma-sacra': { ...PRICING['felpa-urban'], nome: 'Felpa Roma Sacra' },
   'polo-roma-sacra': { ...PRICING['star-polo'], nome: 'Polo Roma Sacra' },
   'cappellino-roma-sacra': { ...PRICING['basica-cap'], nome: 'Cappellino Roma Sacra' },
@@ -824,4 +842,4 @@ const QTY_GROUPS = {
 };
 function qtyGroup(productId) { return QTY_GROUPS[productId] || productId; }
 
-module.exports = { PRICING, ANGOLI_ARROTONDATI_TIERS, angoliArrotondatiPrice, QTY_GROUPS, qtyGroup };
+module.exports = { PRICING, ANGOLI_ARROTONDATI_TIERS, angoliArrotondatiPrice, QTY_GROUPS, qtyGroup, dtfMinPrice, TSHIRT_BREAKS };
