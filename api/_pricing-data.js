@@ -191,6 +191,9 @@ const HV_BASE = {
   // Felpa Himalaya (Roly SM1095, micropile, senza stampa) — costo 4,35 € (bambino 3,67 €) × 1,6 × IVA 22%; nessuna scala quantità.
   'felpa-himalaya': {"XS":8.49,"S":8.49,"M":8.49,"L":8.49,"XL":8.49,"XXL":8.49,"XXXL":8.49},
   'felpa-himalaya-kids': {"3/4":7.16,"5/6":7.16,"7/8":7.16,"9/10":7.16,"11/12":7.16},
+  // Pile New Artic (Roly CQ6414, senza stampa) — costo 7,90 € S-XXL, 8,75 € 3XL, 9,55 € 4XL, 9,95 € 5XL, bambino 6,80 € × 1,6 × IVA 22%; nessuna scala quantità.
+  'pile-new-artic': {"S":15.42,"M":15.42,"L":15.42,"XL":15.42,"XXL":15.42,"XXXL":17.08,"XXXXL":18.64,"XXXXXL":19.42},
+  'pile-new-artic-kids': {"2":13.27,"4":13.27,"6":13.27,"8":13.27,"10":13.27,"12":13.27,"14":13.27,"16":13.27},
   'felpa-fuji': {"S":12.99,"M":12.99,"L":12.99,"XL":12.99,"XXL":12.99,"XXXL":13.66},
   'hv-foran-ls': {"XS":12.14,"S":12.14,"M":12.14,"L":12.14,"XL":12.14,"XXL":12.14,"XXXL":12.81},
   'gilet-jannu': {"XS":6.04,"S":6.04,"M":6.04,"L":6.04,"XL":6.04,"XXL":6.04},
@@ -210,7 +213,7 @@ const ROLY18_QTY_MULT = [
 ];
 const ROLY18_SLUGS = ['felpa-fuji', 'gilet-jannu'];
 // Prezzo già finale in HV_BASE (costo × 1,6 × IVA): moltiplicatore 1 a ogni quantità.
-const FLAT_SLUGS = ['felpa-himalaya', 'felpa-himalaya-kids'];
+const FLAT_SLUGS = ['felpa-himalaya', 'felpa-himalaya-kids', 'pile-new-artic', 'pile-new-artic-kids'];
 // Polo Prince ed Extreme: scala 1,8 (1,80 → 1,50), uguale a tutti i Roly.
 const POLO_QTY_MULT = [
   { min: 1, mult: 1.5 }, { min: 2, mult: 1.5 }, { min: 5, mult: 1.5 },
@@ -767,6 +770,22 @@ const PRICING = {
     areaUnitPrice: (wIdx, hIdx) => TSHIRT_AREA_TABLE[wIdx][hIdx],
     discount: (qty) => pickTier(TSHIRT_DISCOUNT_TIERS, qty).mult },
 
+  // Pile New Artic (Roly CQ6414) — capo senza stampa: le zone di stampa vengono ignorate (noPrint).
+  'pile-new-artic': { nome: 'Pile New Artic', type: 'tshirt', noPrint: true,
+    garmentTotal: (qty, sizes, rateQty) => hvGarmentTotal('pile-new-artic', qty, sizes, rateQty),
+    garmentUnitPrice: (qty) => hvGarmentTotal('pile-new-artic', 1, null) * slugMult('pile-new-artic', qty) / slugMult('pile-new-artic', 1),
+    cuoreUnitPrice: (qty) => pickTier(TSHIRT_CUORE_TIERS, qty).price,
+    areaUnitPrice: (wIdx, hIdx) => TSHIRT_AREA_TABLE[wIdx][hIdx],
+    discount: (qty) => pickTier(TSHIRT_DISCOUNT_TIERS, qty).mult },
+
+  // Pile New Artic Bambino (Roly CQ6414) — capo senza stampa: le zone di stampa vengono ignorate (noPrint).
+  'pile-new-artic-kids': { nome: 'Pile New Artic Bambino', type: 'tshirt', noPrint: true,
+    garmentTotal: (qty, sizes, rateQty) => hvGarmentTotal('pile-new-artic-kids', qty, sizes, rateQty),
+    garmentUnitPrice: (qty) => hvGarmentTotal('pile-new-artic-kids', 1, null) * slugMult('pile-new-artic-kids', qty) / slugMult('pile-new-artic-kids', 1),
+    cuoreUnitPrice: (qty) => pickTier(TSHIRT_CUORE_TIERS, qty).price,
+    areaUnitPrice: (wIdx, hIdx) => TSHIRT_AREA_TABLE[wIdx][hIdx],
+    discount: (qty) => pickTier(TSHIRT_DISCOUNT_TIERS, qty).mult },
+
   // Felpa Fuji (Roly SU1105) — costo 10,65 € + IVA −20% = 10,39 (XXXL 11,20 + IVA → 10,93); moltiplicatore 1,8: 1,80 → 1,50.
   'felpa-fuji': { nome: 'Felpa Fuji', type: 'tshirt',
     garmentTotal: (qty, sizes, rateQty) => hvGarmentTotal('felpa-fuji', qty, sizes, rateQty),
@@ -862,6 +881,7 @@ const QTY_GROUPS = {
   'felpa-ulan': 'felpa-ulan', 'felpa-ulan-kids': 'felpa-ulan',
   'felpa-clasica': 'felpa-clasica', 'felpa-clasica-kids': 'felpa-clasica',
   'felpa-himalaya': 'felpa-himalaya', 'felpa-himalaya-kids': 'felpa-himalaya',
+  'pile-new-artic': 'pile-new-artic', 'pile-new-artic-kids': 'pile-new-artic',
 };
 function qtyGroup(productId) { return QTY_GROUPS[productId] || productId; }
 

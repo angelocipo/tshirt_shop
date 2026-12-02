@@ -292,7 +292,7 @@ function priceItem(input) {
       let sizeLabel = '';
       if (sizeMap) {
         // Anche 5XL e taglie bambino, altrimenti spariscono da conferma e fattura.
-        sizeLabel = ['XS', 'S', 'M', 'L', 'XL', 'XXL', 'XXXL', 'XXXXL', 'XXXXXL', '1/2', '3/4', '5/6', '7/8', '9/10', '11/12']
+        sizeLabel = ['XS', 'S', 'M', 'L', 'XL', 'XXL', 'XXXL', 'XXXXL', 'XXXXXL', '1/2', '3/4', '5/6', '7/8', '9/10', '11/12', '2', '4', '6', '8', '10', '12', '14', '16']
           .filter((s) => (parseInt(sizeMap[s], 10) || 0) > 0)
           .map((s) => `${s}×${parseInt(sizeMap[s], 10)}`)
           .join(' ');
