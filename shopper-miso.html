@@ -414,6 +414,15 @@ const AREA_TABLE = [
   [14, 14, 16, 16, 16, 17],
 ];
 function areaUnitPrice(wIdx, hIdx) { return AREA_TABLE[wIdx][hIdx]; }
+// Prezzo minimo stampa DTF: almeno il 50% di margine sul film (foglio 57×100 cm = € 23,18 IVA incl.,
+// 1 cm tra le stampe). Deve coincidere con dtfMinPrice in api/_pricing-data.js.
+function dtfMinPrice(wCm, hCm) {
+  const per = Math.max(Math.floor(57 / (wCm + 1)) * Math.floor(100 / (hCm + 1)), Math.floor(57 / (hCm + 1)) * Math.floor(100 / (wCm + 1)), 1);
+  return Math.ceil(23.18 * 2 / per * 20) / 20;
+}
+function areaPrintPrice(wIdx, hIdx, mult) {
+  return Math.max(areaUnitPrice(wIdx, hIdx) * mult, dtfMinPrice(W_BREAKS[wIdx], H_BREAKS[hIdx]));
+}
 const DISCOUNT_TIERS = [
   { min: 1, mult: 1 }, { min: 2, mult: 0.67 }, { min: 5, mult: 0.61 },
   { min: 10, mult: 0.56 }, { min: 20, mult: 0.44 }, { min: 50, mult: 0.39 }, { min: 100, mult: 0.33 },
@@ -529,7 +538,7 @@ class Component extends DCLogic {
 
     const zonePrice = (key) => {
       const wIdx = st[key + 'WidthIdx'], hIdx = st[key + 'HeightIdx'];
-      return areaUnitPrice(wIdx, hIdx) * discount(priceQty);
+      return areaPrintPrice(wIdx, hIdx, discount(priceQty));
     };
     const zones = ZONE_DEFS.map(z => {
       const checked = !!st.zones[z.key];

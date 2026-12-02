@@ -549,6 +549,15 @@ const AREA_TABLE = [
 function areaUnitPrice(widthIdx, heightIdx) {
   return AREA_TABLE[widthIdx][heightIdx];
 }
+// Prezzo minimo stampa DTF: almeno il 50% di margine sul film (foglio 57×100 cm = € 23,18 IVA incl.,
+// 1 cm tra le stampe). Deve coincidere con dtfMinPrice in api/_pricing-data.js.
+function dtfMinPrice(wCm, hCm) {
+  const per = Math.max(Math.floor(57 / (wCm + 1)) * Math.floor(100 / (hCm + 1)), Math.floor(57 / (hCm + 1)) * Math.floor(100 / (wCm + 1)), 1);
+  return Math.ceil(23.18 * 2 / per * 20) / 20;
+}
+function areaPrintPrice(wIdx, hIdx, mult) {
+  return Math.max(areaUnitPrice(wIdx, hIdx) * mult, dtfMinPrice(W_BREAKS[wIdx], H_BREAKS[hIdx]));
+}
 const DAVANTI_DISCOUNT_TIERS = [
   { min: 1, mult: 1 }, { min: 2, mult: 0.67 }, { min: 5, mult: 0.52 },
   { min: 10, mult: 0.47 }, { min: 20, mult: 0.40 }, { min: 50, mult: 0.39 },
@@ -692,8 +701,8 @@ class ComponentBase extends DCLogic {
     });
     const zonePrice = (key) => {
       if (key === 'cuore') return cuoreUnitPrice(rateQty || MIN_QTY);
-      if (key === 'davanti') return areaUnitPrice(st.davantiWidthIdx, st.davantiHeightIdx) * davantiDiscount(rateQty || MIN_QTY);
-      if (key === 'retro') return areaUnitPrice(st.retroWidthIdx, st.retroHeightIdx) * davantiDiscount(rateQty || MIN_QTY);
+      if (key === 'davanti') return areaPrintPrice(st.davantiWidthIdx, st.davantiHeightIdx, davantiDiscount(rateQty || MIN_QTY));
+      if (key === 'retro') return areaPrintPrice(st.retroWidthIdx, st.retroHeightIdx, davantiDiscount(rateQty || MIN_QTY));
       return 0;
     };
     const zones = ZONE_DEFS.map(z => {
