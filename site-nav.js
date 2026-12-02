@@ -53,7 +53,7 @@
         { it: 'T-shirt', en: 'T-shirts', href: 'tshirt-bambino.html' },
         { it: 'Polo', en: 'Polo', href: 'polo-bambino.html' },
         { it: 'Felpe', en: 'Sweatshirts', href: 'felpe-bambino.html' },
-        { it: 'Giubbotti', en: 'Jackets', href: 'nebraska-kids.html' },
+        { it: 'Giubbotti', en: 'Jackets', href: 'giubbotti-bambino.html' },
       ] },
       { it: 'Sport', en: 'Sport', href: 'sport.html', sub: [
         { it: 'Sport Uomo', en: 'Men\'s Sport', href: 'sport-uomo.html' },
