@@ -1326,7 +1326,7 @@
     <item>
       <g:id>felpa-himalaya-kids</g:id>
       <g:title>Felpa Himalaya bambino in micropile mezza zip – 10 pz</g:title>
-      <g:description>Felpa Himalaya bambino in micropile: mezza zip e collo alto, 100% poliestere 155 g/m², 6 colori, taglie 3/4-11/12. Capo senza stampa. Prezzo per 10 pezzi, IVA inclusa.</g:description>
+      <g:description>Felpa Himalaya bambino in micropile: mezza zip e collo alto, 100% poliestere 155 g/m², 3 colori, taglie 3/4-11/12. Capo senza stampa. Prezzo per 10 pezzi, IVA inclusa.</g:description>
       <g:link>https://www.tshirt-shop.online/felpa-himalaya-kids.html</g:link>
       <g:image_link>https://www.tshirt-shop.online/img/felpa-himalaya-kids-hero.webp</g:image_link>
       <g:availability>in_stock</g:availability>
@@ -1339,6 +1339,42 @@
       <g:gender>unisex</g:gender>
       <g:age_group>kids</g:age_group>
       <g:color>Blu Royal</g:color>
+      <g:multipack>10</g:multipack>
+    </item>
+    <item>
+      <g:id>pile-new-artic</g:id>
+      <g:title>Giacca in pile New Artic con zip – 10 pz</g:title>
+      <g:description>Giacca in pile New Artic: zip intera, colletto alto, tasche con zip, pile 100% poliestere 300 g/m², 13 colori, taglie S-5XL. Capo senza stampa. Prezzo per 10 pezzi, IVA inclusa.</g:description>
+      <g:link>https://www.tshirt-shop.online/pile-new-artic.html</g:link>
+      <g:image_link>https://www.tshirt-shop.online/img/pile-new-artic-05.webp</g:image_link>
+      <g:availability>in_stock</g:availability>
+      <g:price>154.20 EUR</g:price>
+      <g:condition>new</g:condition>
+      <g:brand>Tshirt Shop Online</g:brand>
+      <g:identifier_exists>no</g:identifier_exists>
+      <g:google_product_category>Apparel &amp; Accessories &gt; Clothing &gt; Outerwear &gt; Coats &amp; Jackets</g:google_product_category>
+      <g:product_type>Giubbotti</g:product_type>
+      <g:gender>unisex</g:gender>
+      <g:age_group>adult</g:age_group>
+      <g:color>Blu Royal</g:color>
+      <g:multipack>10</g:multipack>
+    </item>
+    <item>
+      <g:id>pile-new-artic-kids</g:id>
+      <g:title>Giacca in pile New Artic bambino con zip – 10 pz</g:title>
+      <g:description>Giacca in pile New Artic bambino: zip intera, colletto alto, tasche con zip, pile 100% poliestere 300 g/m², 4 colori, taglie 2-16 anni. Capo senza stampa. Prezzo per 10 pezzi, IVA inclusa.</g:description>
+      <g:link>https://www.tshirt-shop.online/pile-new-artic-kids.html</g:link>
+      <g:image_link>https://www.tshirt-shop.online/img/pile-new-artic-71.webp</g:image_link>
+      <g:availability>in_stock</g:availability>
+      <g:price>132.70 EUR</g:price>
+      <g:condition>new</g:condition>
+      <g:brand>Tshirt Shop Online</g:brand>
+      <g:identifier_exists>no</g:identifier_exists>
+      <g:google_product_category>Apparel &amp; Accessories &gt; Clothing &gt; Outerwear &gt; Coats &amp; Jackets</g:google_product_category>
+      <g:product_type>Giubbotti</g:product_type>
+      <g:gender>unisex</g:gender>
+      <g:age_group>kids</g:age_group>
+      <g:color>Viola</g:color>
       <g:multipack>10</g:multipack>
     </item>
     <item>

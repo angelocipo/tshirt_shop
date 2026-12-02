@@ -13,6 +13,7 @@
     'felpa-urban': 'felpa-urban', 'felpa-urban-kids': 'felpa-urban',
     'felpa-badet': 'felpa-badet', 'felpa-badet-kids': 'felpa-badet',
     'felpa-himalaya': 'felpa-himalaya', 'felpa-himalaya-kids': 'felpa-himalaya',
+    'pile-new-artic': 'pile-new-artic', 'pile-new-artic-kids': 'pile-new-artic',
   };
   function groupOf(id) { return GROUPS[id] || id; }
   function rowQty(r) {
