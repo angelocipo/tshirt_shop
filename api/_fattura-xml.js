@@ -165,7 +165,7 @@ function buildFatturaPAXml(order, seller) {
         <Data>${dataDoc}</Data>
         <Numero>${esc(order.invoiceNumber)}</Numero>
         <ImportoTotaleDocumento>${eur(order.totalCents)}</ImportoTotaleDocumento>
-        <Causale>${esc(`Ordine ${order.ref} - pagato online`)}</Causale>
+        <Causale>${esc(`Ordine ${order.ref} - ${order.payMethod === 'bonifico' ? 'pagato con bonifico' : 'pagato online'}`)}</Causale>
       </DatiGeneraliDocumento>
     </DatiGenerali>
     <DatiBeniServizi>${dettaglio}${riepiloghi.join('')}
@@ -173,8 +173,9 @@ function buildFatturaPAXml(order, seller) {
     <DatiPagamento>
       <CondizioniPagamento>TP02</CondizioniPagamento>
       <DettaglioPagamento>
-        <ModalitaPagamento>MP08</ModalitaPagamento>
-        <ImportoPagamento>${eur(order.totalCents)}</ImportoPagamento>
+        <ModalitaPagamento>${order.payMethod === 'bonifico' ? 'MP05' : 'MP08'}</ModalitaPagamento>
+        <ImportoPagamento>${eur(order.totalCents)}</ImportoPagamento>${order.payMethod === 'bonifico' ? `
+        <IBAN>${require('./_bank').BANK.iban}</IBAN>` : ''}
       </DettaglioPagamento>
     </DatiPagamento>
   </FatturaElettronicaBody>

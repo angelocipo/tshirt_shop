@@ -73,6 +73,22 @@ async function fromNexi(codTrans) {
   };
 }
 
+// Bonifico: l'ordine esiste (create-bank-order.js) ma l'incasso va verificato sul conto prima di emettere.
+async function fromBank(id) {
+  const { list } = require('@vercel/blob');
+  const { blobs } = await list({ prefix: `bank-orders/${id}` });
+  const json = blobs.find((b) => b.pathname.endsWith('.json'));
+  if (!json) return { error: 'Ordine non trovato.', status: 404 };
+  const stored = await (await fetch(json.url, { cache: 'no-store' })).json();
+  return {
+    id,
+    totalCents: stored.amountCents,
+    lines: stored.lines || [],
+    payment: { method: 'bonifico', date: new Date(stored.createdAt || Date.now()) },
+    label: 'Bonifico bancario (da verificare)',
+  };
+}
+
 // PayPal: il sito non ha le credenziali API PayPal, quindi non può verificare l'incasso.
 // Righe e importo arrivano dal browser del cliente: l'email al titolare lo segnala in evidenza.
 function fromPaypal(p) {
@@ -109,6 +125,7 @@ module.exports = async (req, res) => {
     if (/^cs_[A-Za-z0-9_]+$/.test(sid)) paid = await fromStripe(sid);
     // ID Nexi completo: "TS" + data (8) + 12 caratteri casuali (vedi create-nexi-payment.js).
     else if (/^TS[A-Z0-9]{18,25}$/.test(sid)) paid = await fromNexi(sid);
+    else if (/^BW[A-Z0-9]{18,25}$/.test(sid)) paid = await fromBank(sid);
     else if (b.paypal && b.paypal.orderID) paid = fromPaypal(b.paypal);
     else { res.status(400).json({ error: 'Ordine non trovato.' }); return; }
     if (paid.error) { res.status(paid.status || 400).json({ error: paid.error }); return; }
@@ -133,6 +150,7 @@ module.exports = async (req, res) => {
     const CI = require('./create-invoice');
     let draft = null;
     try { draft = await CI.prepareInvoiceDraft(order); } catch (e) { console.error('invoice-details: bozza non generata', order.number, e); }
+    if (draft && paid.payment.method === 'bonifico') draft.warnings.unshift(`Bonifico: controlla l'accredito di € ${order.total.toFixed(2)} con causale «Ordine ${order.number}» prima di emettere.`);
     if (draft && paid.unverified) draft.warnings.unshift(`PayPal: il sito non può verificare l'incasso. Controlla su PayPal l'ordine ${paid.id} e l'importo € ${order.total.toFixed(2)} prima di emettere.`);
     const parts = draft ? CI.draftEmailParts(draft) : { attachment: null, html: '<p style="color:#8a1c1c;font-family:sans-serif;">Bozza XML non generata: crea la fattura a mano in Aruba con i dati qui sopra.</p>' };
 
@@ -151,7 +169,7 @@ module.exports = async (req, res) => {
 </div></div>${parts.html}</body></html>`;
     await W.sendEmail({
       to: W.OWNER_EMAIL,
-      subject: `Dati fattura ordine #${order.number} — ${c.company || c.name}${paid.unverified ? ' — PayPal da verificare' : ''}`,
+      subject: `Dati fattura ordine #${order.number} — ${c.company || c.name}${paid.unverified ? ' — PayPal da verificare' : ''}${paid.payment.method === 'bonifico' ? ' — BONIFICO da verificare' : ''}`,
       html,
       attachments: [parts.attachment].filter(Boolean),
     });

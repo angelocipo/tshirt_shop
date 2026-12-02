@@ -325,6 +325,9 @@ function lineDescHtml(desc) {
 
 function orderEmailHtml(order, total, md) {
   md = md || {};
+  // Bonifico (create-bank-order.js): ordine registrato ma non ancora pagato → coordinate bancarie nell'email.
+  const bank = md.pay_method === 'bonifico';
+  const bankBlock = bank ? require('./_bank').bankEmailRow(order.number, total) : '';
   const designRows = [];
   if (md.design_ref) {
     designRows.push(`Riferimento file: <strong style="color:${INK};">${esc(md.design_ref)}</strong>${md.design_files ? ` — ${esc(md.design_files)}` : ''}`);
@@ -430,7 +433,7 @@ function orderEmailHtml(order, total, md) {
 
       <tr><td style="background:${STEEL_DARK};padding:26px 32px;">
         <div style="font:600 11px/1 ${BODY_FONT};letter-spacing:.18em;text-transform:uppercase;color:${ON_DARK};">Tshirt Shop Online</div>
-        <div style="font:800 34px/1.05 ${HEAD_FONT};letter-spacing:-.01em;color:#ffffff;padding-top:8px;">Ordine confermato</div>
+        <div style="font:800 34px/1.05 ${HEAD_FONT};letter-spacing:-.01em;color:#ffffff;padding-top:8px;">${bank ? 'Ordine ricevuto' : 'Ordine confermato'}</div>
       </td></tr>
 
       <tr><td style="padding:0 32px;">
@@ -455,20 +458,21 @@ function orderEmailHtml(order, total, md) {
           </tr>
           ${rows}
           <tr>
-            <td colspan="2" style="padding:18px 0 0;font:600 13px/1 ${BODY_FONT};letter-spacing:.1em;text-transform:uppercase;color:${MUTED};">Totale pagato</td>
+            <td colspan="2" style="padding:18px 0 0;font:600 13px/1 ${BODY_FONT};letter-spacing:.1em;text-transform:uppercase;color:${MUTED};">${bank ? 'Totale da pagare' : 'Totale pagato'}</td>
             <td style="padding:18px 0 0;font:800 30px/1 ${HEAD_FONT};color:${INK};text-align:right;white-space:nowrap;">${eur(total)}</td>
           </tr>
           <tr><td colspan="3" style="padding-top:4px;font:400 12px/1.4 ${BODY_FONT};color:${MUTED};text-align:right;">IVA inclusa</td></tr>
         </table>
       </td></tr>
 
+      ${bankBlock}
       ${billingBlock}
       ${senderBlock}
       ${designBlock}
       ${noteBlock}
       <tr><td style="padding:28px 32px 0;">
         <div style="border-top:1px solid ${RULE};padding-top:18px;font:400 14px/1.6 ${BODY_FONT};color:${MUTED};">
-          Riceverai la fattura entro un giorno lavorativo, insieme alle istruzioni per l'invio del materiale da stampare.
+          ${bank ? 'Appena riceviamo il bonifico ti scriviamo e la produzione parte. La fattura arriva entro un giorno lavorativo dall\'accredito.' : 'Riceverai la fattura entro un giorno lavorativo, insieme alle istruzioni per l\'invio del materiale da stampare.'}
         </div>
       </td></tr>
       <tr><td style="padding:0 32px;">

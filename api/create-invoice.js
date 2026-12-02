@@ -55,12 +55,14 @@ async function prepareInvoiceDraft(order) {
   const { xml, warnings } = buildFatturaPAXml({
     invoiceNumber, progressivo, ref: order.number, date,
     totalCents: Math.round(order.total * 100), customer: order.customer, lines: order.lines, email: order.email,
+    payMethod: (order.payment || {}).method,
   }, SELLER);
   warnings.unshift('Numero fattura da assegnare in Aruba (la bozza non è numerata)');
   // Must be paid by card on the invoice date.
   const pay = order.payment || {};
   const same = (a, b) => a && b && a.toDateString() === b.toDateString();
-  if (pay.method !== 'card') warnings.unshift(`Pagamento non con carta di credito (${pay.method || 'metodo sconosciuto'}): verifica prima di emettere`);
+  if (pay.method === 'bonifico') warnings.unshift('Bonifico: emetti la fattura solo dopo aver visto l\'accredito sul conto');
+  else if (pay.method !== 'card') warnings.unshift(`Pagamento non con carta di credito (${pay.method || 'metodo sconosciuto'}): verifica prima di emettere`);
   if (!same(pay.date, date)) warnings.unshift('Data pagamento diversa dalla data fattura: verifica prima di emettere');
   if (existing) warnings.unshift('Notifica di pagamento ripetuta: stessa fattura già preparata, non emetterla due volte');
   const filename = `IT${SELLER.vatNumber || '00000000000'}_${progressivo}.xml`;
