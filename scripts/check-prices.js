@@ -105,7 +105,8 @@ for (const file of fs.readdirSync(ROOT).filter((f) => f.endsWith('.html') && !f.
         n++;
         if (Math.abs(client - server) > TOL) report(`${file} [${pid}] capo ${color}, taglia ${s}, ${q} pz: pagina € ${client.toFixed(2)} ≠ checkout € ${server.toFixed(2)}`);
       }
-      // Stampa: cuore e davanti, rispetto al solo capo.
+      // Stampa: cuore e davanti, rispetto al solo capo. I capi senza stampa (noPrint) non hanno zone.
+      if (PRICING[pid] && PRICING[pid].noPrint) continue;
       const base = serverUnit(pid, q, { sizes: { [sizes[0]]: q }, colorName: color, isWhite, zones: {} });
       if (typeof c.cuoreUnitPrice === 'function') {
         const srv = serverUnit(pid, q, { sizes: { [sizes[0]]: q }, colorName: color, isWhite, zones: { cuore: true } }) - base;
@@ -116,7 +117,8 @@ for (const file of fs.readdirSync(ROOT).filter((f) => f.endsWith('.html') && !f.
         for (const [w, h] of [[0, 0], [3, 3], [6, 8], [9, 11]]) {
           const wi = Math.min(w, c.W_MAX_IDX != null ? c.W_MAX_IDX : 9);
           const srv = serverUnit(pid, q, { sizes: { [sizes[0]]: q }, colorName: color, isWhite, zones: { davanti: true }, davantiWidthIdx: wi, davantiHeightIdx: h }) - base;
-          const cli = c.areaUnitPrice(wi, h) * c.davantiDiscount(q);
+          // Le pagine con prezzo minimo DTF usano areaPrintPrice (stessa regola di dtfMinPrice nel server).
+          const cli = typeof c.areaPrintPrice === 'function' ? c.areaPrintPrice(wi, h, c.davantiDiscount(q)) : c.areaUnitPrice(wi, h) * c.davantiDiscount(q);
           n++;
           if (Math.abs(cli - srv) > TOL) report(`${file} [${pid}] stampa davanti ${wi}/${h}, ${q} pz: pagina € ${cli.toFixed(2)} ≠ checkout € ${srv.toFixed(2)}`);
         }
