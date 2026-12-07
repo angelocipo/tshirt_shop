@@ -116,6 +116,7 @@
       </sc-if>
       <sc-if value="{{ notSent }}" hint-placeholder-val="{{ true }}">
         <form onSubmit="{{ handleSubmit }}" style="max-width:680px;display:flex;flex-direction:column;gap:var(--space-4);">
+            <input id="ct-hp" name="website" type="text" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0;">
           <div class="idx-grid-2" style="gap:var(--space-4);">
             <div class="field"><label for="ct-name">Nome e Cognome</label><input class="input" id="ct-name" required="{{ true }}" value="{{ f.name }}" onChange="{{ setName }}"></div>
             <div class="field"><label for="ct-email">Email</label><input class="input" id="ct-email" type="email" required="{{ true }}" value="{{ f.email }}" onChange="{{ setEmail }}"></div>
@@ -231,12 +232,14 @@ class Component extends DCLogic {
     this.setState({ errorMsg: null, submitting: true });
     const subject = product ? `Richiesta preventivo — ${product}` : 'Richiesta informazioni';
     try {
-      const res = await fetch('https://formspree.io/f/mwlekyzo', {
+      const hp = document.getElementById('ct-hp');
+      const res = await fetch('/api/contact', {
         method: 'POST',
         headers: { 'Accept': 'application/json', 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name, email, phone, product, message, _subject: subject }),
+        body: JSON.stringify({ name, email, phone, product, message, website: hp ? hp.value : '' }),
       });
-      if (!res.ok) throw new Error('Invio non riuscito, riprova.');
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || 'Invio non riuscito, riprova.');
       this.setState({ sent: true, submitting: false });
     } catch (ex) {
       this.setState({ errorMsg: ex.message || 'Invio non riuscito, riprova.', submitting: false });
