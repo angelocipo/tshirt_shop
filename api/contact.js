@@ -13,8 +13,10 @@ module.exports = async (req, res) => {
   if (req.method !== 'POST') { res.status(405).json({ error: 'Method not allowed' }); return; }
   try {
     const b = req.body || {};
-    // Campo nascosto anti-spam: un umano non lo vede, i bot lo compilano. Risposta "ok" senza inviare nulla.
-    if (clip(b.website, 200)) { res.status(200).json({ ok: true }); return; }
+    console.log('contact: richiesta ricevuta', { email: clip(b.email, 160), elapsed: b.elapsed });
+    // Anti-spam: i bot inviano il modulo appena caricata la pagina, una persona impiega almeno qualche secondo.
+    // (Il campo nascosto di prima veniva riempito dall'autocompilazione del browser e scartava messaggi veri.)
+    if (Number(b.elapsed) > 0 && Number(b.elapsed) < 2500) { console.warn('contact: scartato, inviato dopo', b.elapsed, 'ms'); res.status(200).json({ ok: true }); return; }
     const name = clip(b.name, 120), email = clip(b.email, 160), phone = clip(b.phone, 40);
     const product = clip(b.product, 200), message = clip(b.message, 5000);
     if (!name || !message) { res.status(400).json({ error: 'Compila nome, email e messaggio.' }); return; }
