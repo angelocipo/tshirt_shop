@@ -4,14 +4,15 @@
 
 const FROM = process.env.RESEND_FROM || 'Tshirt Shop Online <ordini@tshirt-shop.online>';
 
-async function sendEmail({ to, subject, html }) {
+// replyTo (facoltativo): l'indirizzo a cui va la risposta, es. il cliente del modulo contatti.
+async function sendEmail({ to, subject, html, replyTo }) {
   const res = await fetch('https://api.resend.com/emails', {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
       Authorization: `Bearer ${process.env.RESEND_API_KEY}`,
     },
-    body: JSON.stringify({ from: FROM, to, subject, html }),
+    body: JSON.stringify({ from: FROM, to, subject, html, ...(replyTo ? { reply_to: replyTo } : {}) }),
   });
   const text = await res.text();
   if (!res.ok) {
