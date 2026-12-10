@@ -5,12 +5,15 @@
 const FROM = process.env.RESEND_FROM || 'Tshirt Shop Online <ordini@tshirt-shop.online>';
 
 // replyTo (facoltativo): l'indirizzo a cui va la risposta, es. il cliente del modulo contatti.
-async function sendEmail({ to, subject, html, replyTo }) {
+// idempotencyKey (facoltativo): stessa chiave entro 24 h = Resend non manda una seconda email.
+// apiKey (facoltativo): chiave Resend diversa da RESEND_API_KEY (es. RESEND_FORMS_API_KEY per i moduli).
+async function sendEmail({ to, subject, html, replyTo, idempotencyKey, apiKey }) {
   const res = await fetch('https://api.resend.com/emails', {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
-      Authorization: `Bearer ${process.env.RESEND_API_KEY}`,
+      Authorization: `Bearer ${apiKey || process.env.RESEND_API_KEY}`,
+      ...(idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : {}),
     },
     body: JSON.stringify({ from: FROM, to, subject, html, ...(replyTo ? { reply_to: replyTo } : {}) }),
   });
