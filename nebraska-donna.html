@@ -24,6 +24,7 @@
   <script defer src="/_vercel/insights/script.js"></script>
   <script defer src="i18n.js"></script>
   <script defer src="site-nav.js"></script>
+  <script defer src="quote-files.js"></script>
   <script defer src="nav-mobile.js"></script>
   <script defer src="cart.js"></script>
   <script defer src="consent.js" data-ga="G-4XJG8VZY6S" data-fbq="817112403879732"></script>
@@ -661,6 +662,7 @@ class ComponentBase extends DCLogic {
       if (!OK.includes(ext)) { entry.status = 'error'; entry.message = 'formato non supportato'; }
       else if (file.size > MAX) { entry.status = 'error'; entry.message = 'oltre 4 MB'; }
       this.setState(s => ({ designFiles: [...s.designFiles, entry] }));
+      if (entry.status !== 'error' && window.tsQuoteFiles) window.tsQuoteFiles.add(ref, id, file);
       if (entry.status !== 'error') this.uploadFile(file, id, ref);
     });
   }
@@ -771,7 +773,7 @@ class ComponentBase extends DCLogic {
       name: f.name,
       sizeLabel: fileSizeLabel(f.size),
       statusLabel: f.status === 'error' ? (f.message || 'errore') : statusText[f.status],
-      remove: () => this.setState(s => ({ designFiles: s.designFiles.filter(x => x.id !== f.id) })),
+      remove: () => { if (window.tsQuoteFiles) window.tsQuoteFiles.remove(st.designRef, f.id); this.setState(s => ({ designFiles: s.designFiles.filter(x => x.id !== f.id) })); },
     }));
     const uploadedFiles = (st.designFiles || []).filter(f => f.status === 'done').map(f => f.name);
     const uploadingCount = (st.designFiles || []).filter(f => f.status === 'uploading').length;
@@ -889,6 +891,7 @@ class ComponentBase extends DCLogic {
           quantita: String(totalQty),
           prezzo: grandTotal.toFixed(2),
         });
+        if (this.state.designRef) params.set('ref', this.state.designRef);
         window.open('./preventivo.html?' + params.toString(), '_blank', 'noopener');
       },
     };

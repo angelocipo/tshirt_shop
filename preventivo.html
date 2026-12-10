@@ -29,7 +29,7 @@
   --color-accent-400: #8f8c8a; --color-accent-500: #605d5b; --color-accent-600: #46433f; --color-accent-700: #302d2b;
   --color-accent-800: #201e1c; --color-accent-900: #131211;
 }
-  @media print { .no-print, body > footer, footer:not([slot]) { display: none !important; } }
+  @media print { .no-print, body > footer, footer:not([slot]), #ts-consent { display: none !important; } }
   doc-page:not(:defined) { visibility: hidden; }
   body { font-family: var(--font-body); }
 </style>
@@ -153,10 +153,38 @@
       </div>
     </div>
 
+    <sc-if value="{{ hasFiles }}" hint-placeholder-val="{{ false }}">
+      <div style="font-size:13px;margin:-8px 0 24px;padding:10px 12px;border:1px solid color-mix(in srgb, var(--color-text) 15%, transparent);">
+        <strong><span data-en="Customer artwork:">Grafiche del cliente:</span></strong> {{ filesLine }}
+      </div>
+    </sc-if>
     <div style="font-size:12px;color:color-mix(in srgb, var(--color-text) 60%, transparent);line-height:1.6;margin-top:auto;border-top:1px solid color-mix(in srgb, var(--color-text) 15%, transparent);padding-top:16px;">
       <span data-en="Quote generated automatically from the configuration selected on the website. Prices include VAT unless stated otherwise. To confirm the order or request changes, contact us at info@tshirt-shop.online or through the form on the website.">Preventivo generato automaticamente in base alla configurazione selezionata sul sito. Prezzi IVA inclusa, salvo diversa indicazione. Per confermare l'ordine o richiedere modifiche, contattateci a info@tshirt-shop.online o tramite il modulo sul sito.</span>
     </div>
   </section>
+  <sc-for list="{{ filePages }}" as="fp" hint-placeholder-count="0">
+    <section class="page" style="padding:48px 56px;box-sizing:border-box;display:flex;flex-direction:column;font-family:var(--font-body);color:var(--color-text);">
+      <div style="display:flex;justify-content:space-between;align-items:baseline;border-bottom:2px solid var(--color-accent);padding-bottom:12px;margin-bottom:20px;">
+        <div style="font-family:var(--font-heading);font-size:18px;font-weight:700;" data-en="Customer artwork">Grafiche allegate dal cliente</div>
+        <div style="font-size:12.5px;color:color-mix(in srgb, var(--color-text) 65%, transparent);">N. {{ quoteNumber }} · {{ fp.label }}</div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;grid-template-rows:repeat(2,minmax(0,1fr));gap:16px;flex:1;min-height:0;">
+        <sc-for list="{{ fp.files }}" as="f" hint-placeholder-count="2">
+          <div style="border:1px solid color-mix(in srgb, var(--color-text) 18%, transparent);padding:10px;display:flex;flex-direction:column;min-height:0;">
+            <sc-if value="{{ f.hasImg }}" hint-placeholder-val="{{ true }}">
+              <div style="flex:1;min-height:0;display:flex;align-items:center;justify-content:center;background:repeating-conic-gradient(#f2f2f2 0% 25%, #fff 0% 50%) 50% / 16px 16px;">
+                <img src="{{ f.data }}" alt="{{ f.name }}" style="max-width:100%;max-height:100%;object-fit:contain;display:block;">
+              </div>
+            </sc-if>
+            <sc-if value="{{ f.noImg }}" hint-placeholder-val="{{ false }}">
+              <div style="flex:1;min-height:0;display:flex;align-items:center;justify-content:center;background:#f5f5f5;font-size:13px;color:color-mix(in srgb, var(--color-text) 65%, transparent);text-align:center;padding:12px;">{{ f.noPreview }}</div>
+            </sc-if>
+            <div style="font-size:12px;margin-top:8px;word-break:break-all;">{{ f.name }}</div>
+          </div>
+        </sc-for>
+      </div>
+    </section>
+  </sc-for>
 </doc-page>
 
 
@@ -283,6 +311,18 @@ class Component extends DCLogic {
     const abs = new URL(url || 'index.html', window.location.origin).href;
     return 'https://api.qrserver.com/v1/create-qr-code/?size=140x140&margin=0&data=' + encodeURIComponent(abs);
   }
+  // Grafiche caricate dal cliente nella pagina prodotto (quote-files.js), per riferimento DES.
+  loadFiles(refs) {
+    const out = [];
+    const seen = {};
+    (refs || []).filter(Boolean).forEach((ref) => {
+      if (seen[ref]) return; seen[ref] = 1;
+      let rec = null;
+      try { rec = JSON.parse(localStorage.getItem('ts_qf_' + ref) || 'null'); } catch (e) {}
+      ((rec && rec.files) || []).forEach((f) => out.push({ name: String(f.name || 'file'), data: typeof f.data === 'string' && f.data.indexOf('data:image/') === 0 ? f.data : '' , ref }));
+    });
+    return out;
+  }
   componentDidMount() {
     const params = new URLSearchParams(window.location.search);
     if (params.get('cart') === '1') {
@@ -293,6 +333,7 @@ class Component extends DCLogic {
         this.setState({
           isCart: true,
           cartQuote: quote,
+          files: this.loadFiles(quote.rows.map((r) => r.ref)),
           quoteNumber: `PRT-${now.getFullYear()}${String(now.getMonth()+1).padStart(2,'0')}${String(now.getDate()).padStart(2,'0')}-${String(now.getHours()).padStart(2,'0')}${String(now.getMinutes()).padStart(2,'0')}`,
           dateStr: now.toLocaleDateString(isEn() ? 'en-GB' : 'it-IT', { year: 'numeric', month: 'long', day: 'numeric' }),
           issuedAt: now.toISOString(),
@@ -316,6 +357,7 @@ class Component extends DCLogic {
     const now = new Date();
     this.setState({
       prodotto, configurazione, quantita, prezzo, prodottoUrl, daQuotare,
+      files: this.loadFiles([params.get('ref')]),
       quoteNumber: `PRT-${now.getFullYear()}${String(now.getMonth()+1).padStart(2,'0')}${String(now.getDate()).padStart(2,'0')}-${String(now.getHours()).padStart(2,'0')}${String(now.getMinutes()).padStart(2,'0')}`,
       dateStr: now.toLocaleDateString(isEn() ? 'en-GB' : 'it-IT', { year: 'numeric', month: 'long', day: 'numeric' }),
       issuedAt: now.toISOString(),
@@ -328,6 +370,22 @@ class Component extends DCLogic {
     this.printWhenImagesReady();
   }
   componentWillUnmount() { window.removeEventListener('ts:langchange', this.onLang); }
+  fileVals() {
+    const en = isEn();
+    const files = (this.state.files || []).map((f) => ({
+      name: f.name, data: f.data, hasImg: !!f.data, noImg: !f.data,
+      noPreview: en ? 'File attached (no preview): we will check it before printing.' : 'File allegato (anteprima non disponibile): lo controlliamo prima della stampa.',
+    }));
+    const per = 4;
+    const n = Math.ceil(files.length / per);
+    const filePages = [];
+    for (let i = 0; i < n; i++) filePages.push({ files: files.slice(i * per, i * per + per), label: (en ? 'Page ' : 'Pagina ') + (i + 2) });
+    return {
+      hasFiles: files.length > 0,
+      filesLine: files.map((f) => f.name).join(', ') + (files.length ? (en ? ' — see the following pages' : ' — vedi pagine seguenti') : ''),
+      filePages,
+    };
+  }
   renderVals() {
     const cartQuote = this.state.cartQuote;
     if (this.state.isCart && cartQuote) {
@@ -360,6 +418,7 @@ class Component extends DCLogic {
         imponibileFmt: eurIt(imponibile),
         ivaFmt: eurIt(iva),
         handlePrint: () => window.print(),
+        ...this.fileVals(),
       };
     }
     const prezzo = this.state.prezzo || 0;
@@ -388,6 +447,7 @@ class Component extends DCLogic {
       imponibileFmt: daQuotare ? '—' : eurIt(imponibile),
       ivaFmt: daQuotare ? '—' : eurIt(iva),
       handlePrint: () => window.print(),
+      ...this.fileVals(),
     };
   }
 }
