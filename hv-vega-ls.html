@@ -535,11 +535,12 @@ const AREA_TABLE = [
 function areaUnitPrice(widthIdx, heightIdx) {
   return AREA_TABLE[widthIdx][heightIdx];
 }
-// Prezzo minimo stampa DTF: almeno il 50% di margine sul film (foglio 57×100 cm = € 23,18 IVA incl.,
-// 1 cm tra le stampe). Deve coincidere con dtfMinPrice in api/_pricing-data.js.
+// Prezzo minimo stampa DTF: almeno il 50% di margine sul film. Film a 7,36 € al metro IVA incl.
+// (costo reale 2026: 780 € per 106 m da 57 cm); stampe per metro dall'area: 6000 cm² utili,
+// cioè 15 stampe 20×20 per metro come in laboratorio. Deve coincidere con dtfMinPrice in api/_pricing-data.js.
 function dtfMinPrice(wCm, hCm) {
-  const per = Math.max(Math.floor(57 / (wCm + 1)) * Math.floor(100 / (hCm + 1)), Math.floor(57 / (hCm + 1)) * Math.floor(100 / (wCm + 1)), 1);
-  return Math.ceil(23.18 * 2 / per * 20) / 20;
+  const per = Math.max(1, Math.floor(6000 / (wCm * hCm)));
+  return Math.ceil(7.36 * 2 / per * 20) / 20;
 }
 function areaPrintPrice(wIdx, hIdx, mult) {
   return Math.max(areaUnitPrice(wIdx, hIdx) * mult, dtfMinPrice(W_BREAKS[wIdx], H_BREAKS[hIdx]));
