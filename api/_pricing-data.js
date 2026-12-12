@@ -23,11 +23,12 @@ const TSHIRT_AREA_TABLE = [
   [16,16,17,18,19,22,24,26,28,30,32,34],[16,17,18,20.5,22,25,26,28,30,32,34,36],
   [17,18,18,22.5,24.75,28,28,30,32,34,36,38],[18,18,19,25,26,28,30,32,34,36,38,40],
 ];
-// Prezzo minimo stampa DTF: almeno il 50% di margine sul film (foglio 57×100 cm = € 23,18 IVA incl.,
-// 1 cm tra le stampe). Deve coincidere con dtfMinPrice nelle pagine prodotto.
+// Prezzo minimo stampa DTF: almeno il 50% di margine sul film. Film a 7,36 € al metro IVA incl.
+// (costo reale 2026: 780 € per 106 m da 57 cm); stampe per metro dall'area: 6000 cm² utili,
+// cioè 15 stampe 20×20 per metro come in laboratorio. Deve coincidere con dtfMinPrice nelle pagine prodotto.
 function dtfMinPrice(wCm, hCm) {
-  const per = Math.max(Math.floor(57 / (wCm + 1)) * Math.floor(100 / (hCm + 1)), Math.floor(57 / (hCm + 1)) * Math.floor(100 / (wCm + 1)), 1);
-  return Math.ceil(23.18 * 2 / per * 20) / 20;
+  const per = Math.max(1, Math.floor(6000 / (wCm * hCm)));
+  return Math.ceil(7.36 * 2 / per * 20) / 20;
 }
 // Misure stampabili (cm) che corrispondono agli indici delle tabelle area: magliette & co. e, per borse e zaini,
 // le stesse di W_BREAKS / H_BREAKS nelle rispettive pagine.
@@ -94,9 +95,9 @@ const SHOPPER_HILL_PRICE_TIERS = [
   { min: 10, price: 0.66 }, { min: 20, price: 0.66 }, { min: 50, price: 0.66 }, { min: 100, price: 0.66 },
   { min: 150, price: 0.66 }, { min: 200, price: 0.66 }, { min: 250, price: 0.66 }, { min: 300, price: 0.66 }, { min: 350, price: 0.66 }, { min: 500, price: 0.66 }, { min: 1000, price: 0.66 },
 ];
-// Sconto stampa Hill: stessa scala graduale della Miso.
+// Sconto stampa Hill: come la Miso fino a 250 pz; da 300 pz tarata su 1.700 pz stampa 20×20 un lato = 3.000 € + IVA (12/2026).
 const SHOPPER_HILL_DISCOUNT_TIERS = [...BAG_DISCOUNT_TIERS,
-  { min: 150, mult: 0.25928571 }, { min: 200, mult: 0.19428571 }, { min: 250, mult: 0.13642857 }, { min: 300, mult: 0.09642857 }, { min: 350, mult: 0.06836735 }, { min: 500, mult: 0.06428571 }, { min: 1000, mult: 0.06071429 },
+  { min: 150, mult: 0.25928571 }, { min: 200, mult: 0.19428571 }, { min: 250, mult: 0.13642857 }, { min: 300, mult: 0.11 }, { min: 350, mult: 0.109 }, { min: 500, mult: 0.108 }, { min: 1000, mult: 0.10663866 },
 ];
 // Zaino Siox (Stamina MO1869) — costo 2,9579 € + IVA = 3,61 € × scala 1,8. Allineato a BAG_PRICE_TIERS in zaino-siox.html.
 const ZAINO_SIOX_PRICE_TIERS = [

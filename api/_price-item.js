@@ -250,7 +250,7 @@ function priceItem(input) {
       description = `${product.nome} — ${format.label}, ${paper.label}${colorLabel}, ${tier.qty} copie${angoliSuffixRilievo}`;
     } else if (product.type === 'tshirt') {
       const f = formula || {};
-      const qty = Math.max(1, Math.min(999, parseInt(f.qty, 10) || 1));
+      const qty = Math.max(1, Math.min(9999, parseInt(f.qty, 10) || 1));
       // Righe dello stesso modello nel carrello fanno quantità insieme: la fascia
       // di prezzo (capo e stampa) si legge su groupQty, la riga resta di qty pezzi.
       const rateQty = Math.max(qty, parseInt(input && input.groupQty, 10) || 0);
