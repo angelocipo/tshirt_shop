@@ -9,9 +9,12 @@ const crypto = require('crypto');
 const { priceCart } = require('./_price-item');
 const G = require('./_checkout-guard');
 const { BANK, bankEmailRow } = require('./_bank');
+const BANK_ENABLED = false;
 
 module.exports = async (req, res) => {
   if (req.method !== 'POST') { res.status(405).json({ error: 'Method not allowed' }); return; }
+  // Pagamento con bonifico disattivato. Per riattivarlo: BANK_ENABLED = true (e bankEnabled in checkout.html).
+  if (!BANK_ENABLED) { res.status(403).json({ error: 'Il pagamento con bonifico non è disponibile. Paga con carta o PayPal.' }); return; }
   if (!process.env.BLOB_READ_WRITE_TOKEN) { res.status(500).json({ error: 'BLOB_READ_WRITE_TOKEN mancante.' }); return; }
   try {
     const { productId, tierIndex, sizeIndex, formula, deliveryIndex, items, customer, shipping, sender, shippingZone, designRef, designFiles, designLink, customerNote, invLater } = req.body || {};
