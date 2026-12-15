@@ -257,7 +257,7 @@ select.vc-in{appearance:none;-webkit-appearance:none;padding-right:40px;backgrou
             <button type="button" class="vc-btn2" style="margin-top:12px;" disabled="{{ submitting }}" onClick="{{ payNexi }}">Paga con Nexi (test)</button>
           </sc-if>
           <p style="font-size:13px;color:#636366;text-align:center;margin:12px 0 0;">Pagamento sicuro con carta (Stripe) o PayPal. Dati per la fattura subito dopo il pagamento.</p>
-          <sc-if value="{{ hasProduct }}" hint-placeholder-val="{{ true }}">
+          <sc-if value="{{ bankEnabled }}" hint-placeholder-val="{{ false }}">
             <button type="button" class="vc-btn2" style="margin-top:16px;" disabled="{{ submitting }}" onClick="{{ payBank }}">{{ bankLabel }}</button>
             <p style="font-size:13px;line-height:1.5;color:#636366;text-align:center;margin:8px 0 0;">Ricevi IBAN e causale subito, sulla pagina di conferma e per email. Paghi entro 3 giorni; la produzione parte quando il bonifico arriva sul conto.</p>
           </sc-if>
@@ -700,6 +700,8 @@ class Component extends DCLogic {
       handleSubmit: (e) => this.submit(e),
       showNexi: (() => { try { return new URLSearchParams(window.location.search).has('nexi'); } catch (_) { return false; } })(),
       payNexi: (e) => this.submit(e, 'nexi'),
+      // Bonifico disattivato: per riattivarlo metti true qui e in api/create-bank-order.js
+      bankEnabled: false,
       payBank: (e) => this.submit(e, 'bank'),
       bankLabel: s.submitting ? 'Attendere…' : 'Paga con bonifico bancario',
     };
