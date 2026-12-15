@@ -891,17 +891,26 @@ Object.assign(PRICING, {
   'shopper-roma-sacra': { ...PRICING['shopper-hill'], nome: 'Shopper Roma Sacra' },
 });
 
-// Prodotti che fanno quantità insieme: adulto e bambino dello stesso modello.
+// Prodotti che fanno quantità insieme (prezzo e ordine minimo): uomo, donna e bambino dello stesso modello.
 const QTY_GROUPS = {
   'felpa-urban': 'felpa-urban', 'felpa-urban-kids': 'felpa-urban',
   'felpa-badet': 'felpa-badet', 'felpa-badet-kids': 'felpa-badet',
-  'bahrain': 'bahrain', 'bahrain-kids': 'bahrain',
-  'nebraska': 'nebraska', 'nebraska-kids': 'nebraska',
+  'bahrain': 'bahrain', 'bahrain-kids': 'bahrain', 'bahrain-donna': 'bahrain',
+  'nebraska': 'nebraska', 'nebraska-kids': 'nebraska', 'nebraska-donna': 'nebraska',
   'felpa-ulan': 'felpa-ulan', 'felpa-ulan-kids': 'felpa-ulan',
   'felpa-clasica': 'felpa-clasica', 'felpa-clasica-kids': 'felpa-clasica',
   'felpa-himalaya': 'felpa-himalaya', 'felpa-himalaya-kids': 'felpa-himalaya',
   'pile-new-artic': 'pile-new-artic', 'pile-new-artic-kids': 'pile-new-artic',
   'felpa-montblanc': 'felpa-montblanc', 'felpa-montblanc-kids': 'felpa-montblanc',
+  'extreme': 'extreme', 'extreme-kids': 'extreme', 'extreme-donna': 'extreme',
+  'carpe-polo': 'carpe-polo', 'carpe-polo-kids': 'carpe-polo',
+  'estrella-polo': 'estrella-polo', 'estrella-polo-kids': 'estrella-polo', 'estrella-donna': 'estrella-polo',
+  'pegaso-polo': 'pegaso-polo', 'pegaso-polo-kids': 'pegaso-polo', 'pegaso-donna': 'pegaso-polo',
+  'prince-polo': 'prince-polo', 'prince-donna': 'prince-polo',
+  'moscu': 'moscu', 'moscu-donna': 'moscu',
+  'vaccine': 'vaccine', 'vaccine-donna': 'vaccine',
+  'slam': 'slam', 'slam-donna': 'slam',
+  'maglietta-effetto-jeans': 'maglietta-effetto-jeans', 'maglietta-effetto-jeans-donna': 'maglietta-effetto-jeans',
 };
 function qtyGroup(productId) { return QTY_GROUPS[productId] || productId; }
 
