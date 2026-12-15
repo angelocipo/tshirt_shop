@@ -555,6 +555,9 @@ class Component extends DCLogic {
   validate() {
     const { email, ship, shipZone, shipCountry } = this.state;
     const ue = shipZone === 'ue';
+    // Ordine minimo per modello (uomo + donna + bambino insieme), come nel carrello.
+    const short = this.state.cartItems && window.tsCart && window.tsCart.belowMin ? window.tsCart.belowMin(this.state.cartItems) : [];
+    if (short.length) return 'Ordine minimo non raggiunto: ' + short.map((x) => x.names.join(' + ') + ' ' + x.qty + ' pz su ' + x.min).join('; ') + '. Torna al carrello e aggiungi i pezzi mancanti.';
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(email || '').trim())) return 'Inserisci un indirizzo email valido.';
     if (ue && !shipCountry) return 'Scegli il paese di destinazione.';
     if (!ship.name || !ship.address || !ship.cap || !ship.city) return 'Inserisci nome sul citofono e indirizzo di consegna completo.';

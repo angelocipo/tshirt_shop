@@ -269,7 +269,7 @@ button.mx-tot:hover{color:#ec3013;}
         <div class="field"><label><span data-en="Qty per size">Quantità per taglia</span> — {{ quantity }} <span data-en="pcs total">pz totali</span></label></div>
         <p class="text-muted" style="font-size:12px;margin:-4px 0 var(--space-2);" data-en="Minimum order: 10 pcs, sizes can be mixed.">Ordine minimo: 10 pz, taglie miste ammesse.</p>
         <sc-if value="{{ belowMin }}" hint-placeholder-val="{{ false }}">
-          <p style="font-size:12px;margin:-4px 0 var(--space-2);color:#ec3013;" data-en="Add {{ missingQty }} more pcs to reach the 5-piece minimum.">Aggiungi altri {{ missingQty }} pz per raggiungere il minimo di 5.</p>
+          <p style="font-size:12px;margin:-4px 0 var(--space-2);color:#ec3013;" data-en="Minimum 10 pcs per model: {{ missingQty }} more to go. All colours and sizes count, plus the men's, women's and kids' versions already in the cart.">Ordine minimo 10 pz per modello: ne mancano {{ missingQty }}. Contano tutti i colori e le taglie, anche delle versioni uomo, donna e bambino già nel carrello.</p>
         </sc-if>
         <div style="margin-bottom: var(--space-3);">
           <sc-if value="{{ mxEmpty }}" hint-placeholder-val="{{ true }}">
@@ -687,7 +687,9 @@ class ComponentBase extends DCLogic {
       .sort((a, b) => lum(b.hex) - lum(a.hex));
     const sizeQty = st.sizeQty || {};
     const totalQty = SIZES.reduce((n, s) => n + (sizeQty[s] || 0), 0);
-    const rateQty = totalQty + (this.state.mxOtherQty || 0);
+    // Pezzi dello stesso modello già nel carrello (uomo, donna, bambino): contano per il minimo e per la fascia di prezzo.
+    const cartQty = window.tsCart ? window.tsCart.groupQty('star-polo') : 0;
+    const rateQty = totalQty + (this.state.mxOtherQty || 0) + cartQty;
     const setQtyFor = (s, v) => this.setState(prev => ({
       sizeQty: { ...prev.sizeQty, [s]: Math.max(0, Math.min(9999, v)) },
     }));
@@ -795,7 +797,6 @@ class ComponentBase extends DCLogic {
       checkout: () => {
         if (!hasColor) { alert(en ? 'Pick a colour before continuing.' : 'Scegli un colore prima di procedere.'); return; }
         if (totalQty < 1) { alert(en ? 'Enter a quantity for at least one size.' : 'Inserisci la quantità per almeno una taglia.'); return; }
-        if (rateQty < MIN_QTY) { alert(en ? 'Minimum order is ' + MIN_QTY + ' pieces, sizes can be mixed.' : 'L\'ordine minimo è di ' + MIN_QTY + ' pezzi, anche in taglie miste.'); return; }
         if (designLinkError) { alert(en ? 'That link is not valid: it must start with http:// or https://' : 'Il link al file non è valido: deve iniziare con http:// o https://'); return; }
         if (uploadingCount > 0 && !confirm(en ? 'A file is still uploading. Continue to the cart anyway?' : 'Un file è ancora in caricamento. Procedere comunque al carrello?')) return;
         const zoneNames = {
@@ -834,6 +835,7 @@ class ComponentBase extends DCLogic {
         const cfg = btoa(encodeURIComponent(JSON.stringify(orderBody)));
         const heroEl = document.getElementById('polo-hero');
         const cartRow = {
+          min: MIN_QTY,
           id: 'star-polo',
           name: 'Polo Star Bambino',
           price: +grandTotal.toFixed(2),

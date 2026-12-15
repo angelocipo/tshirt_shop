@@ -7,14 +7,27 @@
 (function () {
   if (window.tsCart) return;
   var KEY = 'ts_cart';
-  // Prodotti che fanno quantità insieme: adulto e bambino dello stesso modello.
+  // Prodotti che fanno quantità insieme (prezzo e ordine minimo): uomo, donna e bambino dello stesso modello.
   // Deve restare allineato a QTY_GROUPS in api/_pricing-data.js.
   var GROUPS = {
     'felpa-urban': 'felpa-urban', 'felpa-urban-kids': 'felpa-urban',
     'felpa-badet': 'felpa-badet', 'felpa-badet-kids': 'felpa-badet',
+    'bahrain': 'bahrain', 'bahrain-kids': 'bahrain', 'bahrain-donna': 'bahrain',
+    'nebraska': 'nebraska', 'nebraska-kids': 'nebraska', 'nebraska-donna': 'nebraska',
+    'felpa-ulan': 'felpa-ulan', 'felpa-ulan-kids': 'felpa-ulan',
+    'felpa-clasica': 'felpa-clasica', 'felpa-clasica-kids': 'felpa-clasica',
     'felpa-himalaya': 'felpa-himalaya', 'felpa-himalaya-kids': 'felpa-himalaya',
     'pile-new-artic': 'pile-new-artic', 'pile-new-artic-kids': 'pile-new-artic',
     'felpa-montblanc': 'felpa-montblanc', 'felpa-montblanc-kids': 'felpa-montblanc',
+    'extreme': 'extreme', 'extreme-kids': 'extreme', 'extreme-donna': 'extreme',
+    'carpe-polo': 'carpe-polo', 'carpe-polo-kids': 'carpe-polo',
+    'estrella-polo': 'estrella-polo', 'estrella-polo-kids': 'estrella-polo', 'estrella-donna': 'estrella-polo',
+    'pegaso-polo': 'pegaso-polo', 'pegaso-polo-kids': 'pegaso-polo', 'pegaso-donna': 'pegaso-polo',
+    'prince-polo': 'prince-polo', 'prince-donna': 'prince-polo',
+    'moscu': 'moscu', 'moscu-donna': 'moscu',
+    'vaccine': 'vaccine', 'vaccine-donna': 'vaccine',
+    'slam': 'slam', 'slam-donna': 'slam',
+    'maglietta-effetto-jeans': 'maglietta-effetto-jeans', 'maglietta-effetto-jeans-donna': 'maglietta-effetto-jeans',
   };
   function groupOf(id) { return GROUPS[id] || id; }
   function rowQty(r) {
@@ -51,6 +64,22 @@
     a.push(row);
     write(a);
     return row;
+  }
+  // Ordine minimo per modello: si conta il totale dello stesso gruppo (uomo + donna + bambino),
+  // non la singola riga. Ogni riga porta il minimo della sua pagina (row.min).
+  // → [{ group, names: [...], qty, min, missing }] per i gruppi sotto il minimo.
+  function belowMin(rows) {
+    var a = rows || read(), g = {}, order = [];
+    a.forEach(function (r) {
+      var key = groupOf(r.id);
+      if (!g[key]) { g[key] = { group: key, names: [], qty: 0, min: 0 }; order.push(key); }
+      g[key].qty += rowQty(r);
+      g[key].min = Math.max(g[key].min, parseInt(r.min, 10) || 0);
+      if (r.name && g[key].names.indexOf(r.name) < 0) g[key].names.push(r.name);
+    });
+    return order.map(function (k) { return g[k]; })
+      .filter(function (x) { return x.min > 0 && x.qty < x.min; })
+      .map(function (x) { x.missing = x.min - x.qty; return x; });
   }
   function removeAt(i) { var a = read(); a.splice(i, 1); write(a); }
   function clear() { write([]); }
@@ -147,7 +176,7 @@
   window.tsCart = {
     list: read, add: add, removeAt: removeAt, clear: clear,
     count: count, subtotal: subtotal, fmt: fmt, paint: paint, toast: toast,
-    groupOf: groupOf, groupQty: groupQty, rowQty: rowQty,
+    groupOf: groupOf, groupQty: groupQty, rowQty: rowQty, belowMin: belowMin,
     shippingFee: function (sub) {
       var s = typeof sub === 'number' ? sub : subtotal();
       var rows = read();

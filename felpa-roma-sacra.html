@@ -289,7 +289,7 @@ button.mx-tot:hover{color:#ec3013;}
         <div class="field"><label><span data-en="Qty per size">Quantità per taglia</span> — {{ quantity }} <span data-en="pcs total">pz totali</span></label></div>
         <p class="text-muted" style="font-size:12px;margin:-4px 0 var(--space-2);" data-en="No minimum: from 1 piece, sizes can be mixed.">Nessun minimo: anche 1 pezzo, taglie miste ammesse.</p>
         <sc-if value="{{ belowMin }}" hint-placeholder-val="{{ false }}">
-          <p style="font-size:12px;margin:-4px 0 var(--space-2);color:#ec3013;" data-en="Add {{ missingQty }} more pcs to reach the 5-piece minimum.">Aggiungi altri {{ missingQty }} pz per raggiungere il minimo di 5.</p>
+          <p style="font-size:12px;margin:-4px 0 var(--space-2);color:#ec3013;" data-en="Minimum 1 pcs per model: {{ missingQty }} more to go. All colours and sizes count.">Ordine minimo 1 pz per modello: ne mancano {{ missingQty }}. Contano tutti i colori e le taglie.</p>
         </sc-if>
         <div style="margin-bottom: var(--space-3);">
           <sc-if value="{{ mxEmpty }}" hint-placeholder-val="{{ true }}">
@@ -943,7 +943,6 @@ class ComponentBase extends DCLogic {
         if (grafSel.key === 'tuo' && !hasDesignRef && !designLinkOk) { alert(isEn() ? 'You chose your own design: upload the file or paste a link.' : 'Hai scelto il tuo design: carica il file o incolla un link.'); return; }
         if (!hasColor) { alert(en ? 'Pick a colour before continuing.' : 'Scegli un colore prima di procedere.'); return; }
         if (totalQty < 1) { alert(en ? 'Enter a quantity for at least one size.' : 'Inserisci la quantità per almeno una taglia.'); return; }
-        if (rateQty < MIN_QTY) { alert(en ? 'Minimum order is ' + MIN_QTY + ' pieces across this model, sizes and colours can be mixed.' : 'L\'ordine minimo è di ' + MIN_QTY + ' pezzi su questo modello, anche in taglie e colori misti.'); return; }
         if (designLinkError) { alert(en ? 'That link is not valid: it must start with http:// or https://' : 'Il link al file non è valido: deve iniziare con http:// o https://'); return; }
         if (uploadingCount > 0 && !confirm(en ? 'A file is still uploading. Continue to the cart anyway?' : 'Un file è ancora in caricamento. Procedere comunque al carrello?')) return;
         const zoneNames = {
@@ -982,6 +981,7 @@ class ComponentBase extends DCLogic {
           },
         };
         const cartRow = {
+          min: MIN_QTY,
           id: 'felpa-roma-sacra',
           name: 'Felpa Roma Sacra',
           price: +grandTotal.toFixed(2),

@@ -194,7 +194,7 @@
         <div class="field"><label><span data-en="Quantity">Quantità</span> — {{ quantity }} <span data-en="pcs">pz</span></label></div>
         <p class="text-muted" style="font-size:12px;margin:-4px 0 var(--space-2);" data-en="Minimum order: 10 pcs, one size fits all.">Ordine minimo: 10 pz, taglia unica regolabile con fibbia.</p>
         <sc-if value="{{ belowMin }}" hint-placeholder-val="{{ false }}">
-          <p style="font-size:12px;margin:-4px 0 var(--space-2);color:#ec3013;" data-en="Add {{ missingQty }} more pcs to reach the 5-piece minimum.">Aggiungi altri {{ missingQty }} pz per raggiungere il minimo di 5.</p>
+          <p style="font-size:12px;margin:-4px 0 var(--space-2);color:#ec3013;" data-en="Minimum 10 pcs per model: {{ missingQty }} more to go. All colours and sizes count.">Ordine minimo 10 pz per modello: ne mancano {{ missingQty }}. Contano tutti i colori e le taglie.</p>
         </sc-if>
         <div class="qty-group" style="margin-bottom: var(--space-2);">
           <button type="button" class="qty-btn" onClick="{{ decQty }}" aria-label="Diminuisci" data-en-aria="Decrease">–</button>
@@ -596,6 +596,7 @@ class Component extends DCLogic {
         const cfg = btoa(encodeURIComponent(JSON.stringify(orderBody)));
         const heroEl = document.getElementById('karin-hero');
         const cartRow = {
+          min: MIN_QTY,
           id: 'karin-cap',
           name: 'Cappellino Karin',
           price: +grandTotal.toFixed(2),

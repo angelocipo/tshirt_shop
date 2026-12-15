@@ -124,9 +124,18 @@ a:hover { color: var(--color-accent-900); }
       <sc-if value="{{ missingForFree }}" hint-placeholder-val="{{ null }}">
         <p style="margin:0 0 var(--space-4);font-size:13px;font-family:var(--font-heading);font-weight:700;color:var(--color-accent-700);">Ti mancano {{ missingForFree }} alla spedizione gratuita.</p>
       </sc-if>
+      <sc-if value="{{ minShort }}" hint-placeholder-val="{{ false }}">
+        <div role="alert" style="border:1px solid #ec3013;padding:10px 12px;margin:0 0 var(--space-3);font-size:13px;line-height:1.5;">
+          <strong style="color:#ec3013;">Ordine minimo non raggiunto</strong>
+          <sc-for list="{{ minLines }}" as="m" hint-placeholder-count="1"><div>{{ m.text }}</div></sc-for>
+          <div style="color:color-mix(in srgb, var(--color-text) 65%, transparent);margin-top:4px;">Il minimo vale per modello: contano tutti i colori e le taglie, anche delle versioni uomo, donna e bambino.</div>
+        </div>
+      </sc-if>
+      <sc-if value="{{ minOk }}" hint-placeholder-val="{{ true }}">
       <a class="btn btn-primary btn-block blueprint" href="checkout.html?cart=1" style="text-decoration:none;">
         <i class="corner tl"></i><i class="corner tr"></i><i class="corner bl"></i><i class="corner br"></i>Procedi al checkout
       </a>
+      </sc-if>
       <button type="button" class="btn btn-secondary btn-block" style="margin-top:var(--space-3);" onClick="{{ requestQuote }}">Richiedi preventivo</button>
       <div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:var(--space-3);margin-top:var(--space-4);">
         <a href="felpe.html" style="font-size:13.5px;">Continua ad aggiungere prodotti</a>
@@ -206,7 +215,12 @@ class Component extends DCLogic {
     const subtotal = q ? q.subtotal : items.reduce((s, r) => s + (parseFloat(r.price) || 0), 0);
     const shipping = subtotal >= 50 ? 0 : 8;
     const missing = subtotal > 0 && subtotal < 50 ? 50 - subtotal : 0;
+    // Ordine minimo per modello: conta il totale di uomo + donna + bambino dello stesso modello.
+    const short = window.tsCart && window.tsCart.belowMin ? window.tsCart.belowMin(items) : [];
     return {
+      minOk: short.length === 0,
+      minShort: short.length > 0,
+      minLines: short.map((x) => ({ text: x.names.join(' + ') + ': ' + x.qty + ' pz nel carrello, minimo ' + x.min + ' — aggiungine altri ' + x.missing + '.' })),
       hasRows: items.length > 0,
       isEmpty: this.state.ready && items.length === 0,
       leadLine: items.length === 0
