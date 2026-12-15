@@ -85,8 +85,8 @@
             <tr style="border-bottom:1px solid color-mix(in srgb, var(--color-text) 15%, transparent);">
               <td style="padding:14px 6px;vertical-align:top;">
                 <div style="display:flex;gap:12px;align-items:flex-start;">
-                  <img src="{{ r.img }}" alt="{{ r.name }}" width="56" height="56" style="flex:none;border:1px solid color-mix(in srgb, var(--color-text) 20%, transparent);object-fit:contain;">
-                  <img src="{{ r.qrSrc }}" alt="QR" width="56" height="56" style="flex:none;border:1px solid color-mix(in srgb, var(--color-text) 20%, transparent);">
+                  <img loading="lazy" src="{{ r.img }}" alt="{{ r.name }}" width="56" height="56" style="flex:none;border:1px solid color-mix(in srgb, var(--color-text) 20%, transparent);object-fit:contain;">
+                  <img loading="lazy" src="{{ r.qrSrc }}" alt="QR" width="56" height="56" style="flex:none;border:1px solid color-mix(in srgb, var(--color-text) 20%, transparent);">
                   <div style="min-width:0;">
                     <sc-if value="{{ r.hasUrl }}" hint-placeholder-val="{{ false }}">
                       <div style="font-weight:600;"><a href="{{ r.url }}" target="_blank" rel="noopener" style="color:var(--color-accent-700);text-decoration:underline;">{{ r.name }}</a></div>
@@ -111,7 +111,7 @@
           <tr style="border-bottom:1px solid color-mix(in srgb, var(--color-text) 15%, transparent);">
             <td style="padding:14px 6px;vertical-align:top;">
               <div style="display:flex;gap:12px;align-items:flex-start;">
-              <img src="{{ qrSingle }}" alt="QR" width="56" height="56" style="flex:none;border:1px solid color-mix(in srgb, var(--color-text) 20%, transparent);">
+              <img loading="lazy" src="{{ qrSingle }}" alt="QR" width="56" height="56" style="flex:none;border:1px solid color-mix(in srgb, var(--color-text) 20%, transparent);">
               <div style="min-width:0;">
               <sc-if value="{{ hasUrl }}" hint-placeholder-val="{{ false }}">
                 <div style="font-weight:600;"><a href="{{ prodottoUrl }}" target="_blank" rel="noopener" style="color:var(--color-accent-700);text-decoration:underline;">{{ prodotto }}</a></div>
@@ -173,7 +173,7 @@
           <div style="border:1px solid color-mix(in srgb, var(--color-text) 18%, transparent);padding:10px;display:flex;flex-direction:column;min-height:0;">
             <sc-if value="{{ f.hasImg }}" hint-placeholder-val="{{ true }}">
               <div style="flex:1;min-height:0;display:flex;align-items:center;justify-content:center;background:repeating-conic-gradient(#f2f2f2 0% 25%, #fff 0% 50%) 50% / 16px 16px;">
-                <img src="{{ f.data }}" alt="{{ f.name }}" style="max-width:100%;max-height:100%;object-fit:contain;display:block;">
+                <img loading="lazy" src="{{ f.data }}" alt="{{ f.name }}" style="max-width:100%;max-height:100%;object-fit:contain;display:block;">
               </div>
             </sc-if>
             <sc-if value="{{ f.noImg }}" hint-placeholder-val="{{ false }}">
@@ -299,6 +299,9 @@ class Component extends DCLogic {
   // fallito) prima di stampare — max 4s, poi si stampa comunque.
   printWhenImagesReady() {
     const deadline = Date.now() + 4000;
+    // Le immagini del modello hanno loading="lazy" (così il browser non le chiede prima che il
+    // modello sia compilato): per il PDF vanno caricate tutte subito.
+    Array.from(document.images || []).forEach((img) => { img.loading = 'eager'; });
     const check = () => {
       const imgs = Array.from(document.images || []);
       const pending = imgs.some((img) => !img.complete);

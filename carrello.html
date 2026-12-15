@@ -74,10 +74,10 @@ a:hover { color: var(--color-accent-900); }
           <i class="corner tl"></i><i class="corner tr"></i><i class="corner bl"></i><i class="corner br"></i>
           <div class="cart-row">
             <a href="{{ r.url }}" style="display:block;border:1px solid var(--color-divider);aspect-ratio:1;">
-              <img src="{{ r.img }}" alt="{{ r.name }}" style="width:100%;height:100%;object-fit:contain;display:block;">
+              <img loading="lazy" src="{{ r.img }}" alt="{{ r.name }}" style="width:100%;height:100%;object-fit:contain;display:block;">
             </a>
             <div class="cart-qr-cell">
-              <img class="cart-qr" src="{{ r.qrSrc }}" alt="QR {{ r.name }}" width="84" height="84">
+              <img loading="lazy" class="cart-qr" src="{{ r.qrSrc }}" alt="QR {{ r.name }}" width="84" height="84">
               <div style="font-size:9.5px;text-align:center;margin-top:3px;color:color-mix(in srgb, var(--color-text) 55%, transparent);">Apri sul telefono</div>
             </div>
             <div>
