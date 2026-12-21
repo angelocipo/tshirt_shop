@@ -253,10 +253,7 @@ select.vc-in{appearance:none;-webkit-appearance:none;padding-right:40px;backgrou
           </sc-if>
 
           <button type="submit" class="vc-btn" disabled="{{ submitting }}" style="margin-top:22px;">{{ submitLabel }}</button>
-          <sc-if value="{{ showNexi }}" hint-placeholder-val="{{ false }}">
-            <button type="button" class="vc-btn2" style="margin-top:12px;" disabled="{{ submitting }}" onClick="{{ payNexi }}">Paga con Nexi (test)</button>
-          </sc-if>
-          <p style="font-size:13px;color:#636366;text-align:center;margin:12px 0 0;">Pagamento sicuro con carta (Stripe) o PayPal. Dati per la fattura subito dopo il pagamento.</p>
+          <p style="font-size:13px;color:#636366;text-align:center;margin:12px 0 0;">Pagamento sicuro con carta (Nexi) o PayPal. Dati per la fattura subito dopo il pagamento.</p>
           <sc-if value="{{ bankEnabled }}" hint-placeholder-val="{{ false }}">
             <button type="button" class="vc-btn2" style="margin-top:16px;" disabled="{{ submitting }}" onClick="{{ payBank }}">{{ bankLabel }}</button>
             <p style="font-size:13px;line-height:1.5;color:#636366;text-align:center;margin:8px 0 0;">Ricevi IBAN e causale subito, sulla pagina di conferma e per email. Paghi entro 3 giorni; la produzione parte quando il bonifico arriva sul conto.</p>
@@ -696,9 +693,9 @@ class Component extends DCLogic {
       setSenderCity: setSender('city'), setSenderCap: setSender('cap'),
       errorMsg: s.errorMsg,
       submitting: s.submitting,
-      submitLabel: s.submitting ? 'Attendere…' : 'Paga € ' + eur(subtotal + shippingFee),
-      handleSubmit: (e) => this.submit(e),
-      showNexi: (() => { try { return new URLSearchParams(window.location.search).has('nexi'); } catch (_) { return false; } })(),
+      submitLabel: s.submitting ? 'Attendere…' : 'Paga con carta (Nexi)',
+      // Stripe tolto dal checkout: il pulsante principale paga con Nexi (submit() verso Stripe resta, non usato).
+      handleSubmit: (e) => this.submit(e, 'nexi'),
       payNexi: (e) => this.submit(e, 'nexi'),
       // Bonifico disattivato: per riattivarlo metti true qui e in api/create-bank-order.js
       bankEnabled: false,
