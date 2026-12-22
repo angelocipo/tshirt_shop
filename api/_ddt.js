@@ -34,8 +34,10 @@ async function buildDdtPdf(order, md = {}) {
     : SHOP;
   const dest = { name: c.name, l1: c.address, l2: `${[c.cap, c.city].filter(Boolean).join(' ')}${c.province ? ` (${c.province})` : ''}${c.country && c.country !== 'IT' ? ` - ${c.country}` : ''}`, vat: c.vatNumber ? `P.IVA ${c.vatNumber}` : (c.fiscalCode ? `C.F. ${c.fiscalCode}` : '') };
   const ship = md.ship_same === '0'
-    ? { name: md.ship_name, l1: md.ship_address, l2: [md.ship_cap, md.ship_city].filter(Boolean).join(' '), vat: md.ship_phone ? `Tel. ${md.ship_phone}` : '' }
+    ? { name: md.ship_name, l1: md.ship_address, l2: [md.ship_cap, md.ship_city].filter(Boolean).join(' '), tel: md.ship_phone || md.inv_phone || '' }
     : null;
+  // Cellulare di chi riceve il pacco, per il corriere.
+  dest.tel = md.inv_phone || c.phone || '';
   // Note di consegna (citofono, reception…) sul blocco dove arriva il pacco.
   if (md.ship_notes) (ship || dest).notes = md.ship_notes;
   const w = parcelWeight(order);
@@ -104,6 +106,7 @@ async function buildDdtPdf(order, md = {}) {
     const rows = [];
     wrap(p.name, bold, 11, bw - 24).forEach((t) => rows.push([t, bold, 11, INK]));
     [p.l1, p.l2].filter(Boolean).forEach((v) => wrap(v, reg, 9.5, bw - 24).forEach((t) => rows.push([t, reg, 9.5, INK])));
+    if (p.tel) wrap('Tel. ' + p.tel, reg, 9.5, bw - 24).forEach((t) => rows.push([t, reg, 9.5, INK]));
     if (p.vat) wrap(p.vat, reg, 9.5, bw - 24).forEach((t) => rows.push([t, reg, 9.5, MUTED]));
     if (p.notes) wrap('Note: ' + p.notes, reg, 9.5, bw - 24).forEach((t) => rows.push([t, reg, 9.5, MUTED]));
     return { label, rows };
