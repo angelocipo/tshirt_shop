@@ -42,6 +42,19 @@
     .why-row { display: grid; grid-template-columns: 1fr; gap: var(--space-3); padding: var(--space-4) 0; border-bottom: 1px solid var(--color-divider); }
     .why-row:last-child { border-bottom: none; }
     .hero-grid { display: grid; grid-template-columns: 1.1fr 1fr; gap: var(--space-8); align-items: center; }
+    .roly-hero { position:absolute; left: var(--space-3); right: var(--space-3); bottom: var(--space-3); background: rgba(255,255,255,.95); color: var(--color-text); padding: var(--space-3) var(--space-4); box-shadow: 0 6px 24px rgba(0,0,0,.18); }
+    .roly-hero a { color: var(--color-text); text-decoration: none; }
+    .roly-hero-head { display:flex; gap: var(--space-3); align-items:center; margin-bottom: var(--space-3); }
+    .roly-hero-head > span { display:flex; flex-direction:column; gap:2px; min-width:0; }
+    .roly-hero-head strong { font-family: var(--font-heading); font-weight: 800; font-size: 17px; line-height:1.15; }
+    .roly-hero-head > span > span { font-size: 13px; line-height:1.4; color: var(--color-neutral-700); }
+    .roly-hero-items { display:grid; grid-template-columns: repeat(4, minmax(0,84px)); justify-content: space-between; gap: var(--space-2); }
+    .roly-hero-item { display:flex; flex-direction:column; align-items:center; gap:4px; font-size:12px; font-weight:600; text-align:center; }
+    .roly-hero-item img { width:100%; height:auto; aspect-ratio:1; object-fit:cover; display:block; background:#ececec; border:1px solid var(--color-divider); }
+    .roly-hero-item:hover img { border-color: var(--color-text); }
+    .roly-hero-more { display:block; text-align:right; font-size:13px; font-weight:700; margin-top: var(--space-2); }
+    .roly-hero-more:hover, .roly-hero-head:hover strong { text-decoration: underline; }
+    @media (max-width: 520px) { .roly-hero { left: 8px; right: 8px; bottom: 8px; padding: 10px 12px; } .roly-hero-head > span > span { display:none; } .roly-hero-item { font-size: 11px; } }
     .tri-grid { display: grid; grid-template-columns: repeat(3, 1fr); border: 1px solid var(--color-divider); }
     .tri-grid > a { border-right: 1px solid var(--color-divider); }
     .tri-grid > a:last-child { border-right: none; }
@@ -115,9 +128,28 @@
         <a class="btn btn-secondary" href="https://api.whatsapp.com/send/?phone=393396021366" style="text-decoration:none;" data-en="Chat on WhatsApp">Parla su WhatsApp</a>
       </div>
     </div>
-    <a href="promozione-felpe.html" aria-label="Promozione felpe personalizzate" style="aspect-ratio: 1; display:block;">
-      <img src="img/hero-felpe-colosseo.webp" alt="Amici al Colosseo con felpe bianche personalizzate stampate da Tshirt Shop Online" width="1200" height="1200" style="width:100%;height:100%;object-fit:cover;display:block;">
-    </a>
+    <div class="hero-media" style="position:relative; aspect-ratio: 1;">
+      <a href="promozione-felpe.html" aria-label="Promozione felpe personalizzate" style="position:absolute; inset:0; display:block;">
+        <img src="img/hero-felpe-colosseo.webp" alt="Amici al Colosseo con felpe bianche personalizzate stampate da Tshirt Shop Online" width="1200" height="1200" style="width:100%;height:100%;object-fit:cover;display:block;">
+      </a>
+      <!-- Riquadro Roly sopra la foto: rivenditore ufficiale e i loro capi. -->
+      <div class="roly-hero">
+        <a class="roly-hero-head" href="roly-rivenditore-ufficiale.html">
+          <img src="img/logo-roly.webp" alt="Roly" width="600" height="136" style="width:84px;height:auto;display:block;">
+          <span>
+            <strong data-en="Official Roly reseller">Rivenditore ufficiale Roly</strong>
+            <span data-en="Roly doesn't sell retail. We do: original Roly garments, printed in Rome, from 10 pieces.">Roly non vende al dettaglio. Noi sì: capi originali Roly, stampati a Roma, da 10 pezzi.</span>
+          </span>
+        </a>
+        <div class="roly-hero-items">
+          <a class="roly-hero-item" href="tshirt-uomo.html"><img src="img/beagle-hero-ragazzo.webp" alt="Magliette Roly" width="120" height="120" loading="lazy"><span data-en="T-shirts">Magliette</span></a>
+          <a class="roly-hero-item" href="polo-uomo.html"><img src="img/star-polo-hero.webp" alt="Polo Roly" width="120" height="120" loading="lazy"><span data-en="Polo shirts">Polo</span></a>
+          <a class="roly-hero-item" href="felpe.html"><img src="img/felpa-urban-hero.webp" alt="Felpe Roly" width="120" height="120" loading="lazy"><span data-en="Sweatshirts">Felpe</span></a>
+          <a class="roly-hero-item" href="alta-visibilita.html"><img src="img/hv-polaris-hv9302.webp" alt="Alta visibilità Roly" width="120" height="120" loading="lazy"><span data-en="Hi-vis">Alta visibilità</span></a>
+        </div>
+        <a class="roly-hero-more" href="roly-rivenditore-ufficiale.html" data-en="All Roly garments →">Tutti i capi Roly →</a>
+      </div>
+    </div>
   </section>
 
   <div class="hr"></div>
