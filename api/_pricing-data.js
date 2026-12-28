@@ -99,6 +99,8 @@ const SHOPPER_HILL_PRICE_TIERS = [
 const SHOPPER_HILL_DISCOUNT_TIERS = [...BAG_DISCOUNT_TIERS,
   { min: 150, mult: 0.25928571 }, { min: 200, mult: 0.19428571 }, { min: 250, mult: 0.13642857 }, { min: 300, mult: 0.11 }, { min: 350, mult: 0.109 }, { min: 500, mult: 0.108 }, { min: 1000, mult: 0.10663866 },
 ];
+// Shopper Mika (Stamina BO1689, cotone colorato 180 g/m²) — costo fornitore 0,6263€ × IVA × 1,5 = 1,15 €. Sconti stampa come la Miso.
+const SHOPPER_MIKA_PRICE_TIERS = SHOPPER_HILL_PRICE_TIERS.map((t) => ({ min: t.min, price: 1.15 }));
 // Zaino Siox (Stamina MO1869) — costo 2,9579 € + IVA = 3,61 € × scala 1,8. Allineato a BAG_PRICE_TIERS in zaino-siox.html.
 const ZAINO_SIOX_PRICE_TIERS = [
   { min: 1, price: 5.42 }, { min: 2, price: 5.42 }, { min: 5, price: 5.42 },
@@ -857,6 +859,11 @@ const PRICING = {
     areaUnitPrice: (wIdx, hIdx) => BAG_AREA_TABLE[wIdx][hIdx],
     breaks: { w: [8, 10, 15, 20, 22, 25], h: [8, 10, 15, 20, 22, 25] },
     discount: (qty) => pickTier(SHOPPER_HILL_DISCOUNT_TIERS, qty).mult },
+  'shopper-mika': { nome: 'Shopper Mika', type: 'tshirt',
+    garmentUnitPrice: (qty) => pickTier(SHOPPER_MIKA_PRICE_TIERS, qty).price,
+    areaUnitPrice: (wIdx, hIdx) => BAG_AREA_TABLE[wIdx][hIdx],
+    breaks: { w: [8, 10, 15, 20, 22, 25], h: [8, 10, 15, 20, 22, 25] },
+    discount: (qty) => pickTier(SHOPPER_MISO_DISCOUNT_TIERS, qty).mult },
 };
 
 // Spritz (tema Italian Lifestyle) — prezzo fisso al pezzo IVA inclusa, nessun minimo.
