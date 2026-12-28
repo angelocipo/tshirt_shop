@@ -1,6 +1,6 @@
 // Vercel serverless function — POST /api/invoice-details
 // Passo 2 del checkout: dopo il pagamento il cliente inserisce i dati di fatturazione nella pagina grazie.html.
-// Body: { session_id: 'cs_…' } (Stripe) | { session_id: 'TS…', via: 'nexi' } (Nexi) | { paypal: { orderID, lines, total } },
+// Body: { session_id: 'cs_…' } (Stripe) | { session_id: 'TS…', via: 'nexi' } (Nexi) | { session_id: 'PP…' } (PayPal) | { paypal: { orderID, lines, total } },
 // più { customer: { type, name, email, company, vat, cf, pec, sdi, address, cap, city, province, country } }.
 // Verifica che l'ordine sia pagato, prepara la bozza FatturaPA (create-invoice.js) e la manda al titolare
 // nell'email «Dati fattura ordine #REF». Nessun dato del cliente viene salvato sul server.
@@ -73,6 +73,25 @@ async function fromNexi(codTrans) {
   };
 }
 
+// PayPal (paypal-capture.js): incasso verificato dal server, confermato dal file ".sent".
+async function fromPaypalOrder(ref) {
+  const { list } = require('@vercel/blob');
+  const { blobs } = await list({ prefix: `paypal-orders/${ref}` });
+  const own = (ext) => blobs.find((b) => new RegExp(`^paypal-orders/${ref}(-[A-Za-z0-9]+)?\\.${ext}$`).test(b.pathname));
+  const json = own('json');
+  if (!json) return { error: 'Ordine non trovato.', status: 404 };
+  if (!own('sent')) return { error: 'Stiamo ancora ricevendo la conferma del pagamento da PayPal. Riprova tra un minuto.', status: 409 };
+  const stored = await (await fetch(json.url, { cache: 'no-store' })).json();
+  if (!stored || stored.orderId !== ref) return { error: 'Ordine non trovato.', status: 404 };
+  return {
+    id: ref,
+    totalCents: stored.amountCents,
+    lines: stored.lines || [],
+    payment: { method: 'paypal', date: new Date(stored.createdAt || Date.now()) },
+    label: 'PayPal',
+  };
+}
+
 // Bonifico: l'ordine esiste (create-bank-order.js) ma l'incasso va verificato sul conto prima di emettere.
 async function fromBank(id) {
   const { list } = require('@vercel/blob');
@@ -126,6 +145,7 @@ module.exports = async (req, res) => {
     // ID Nexi completo: "TS" + data (8) + 12 caratteri casuali (vedi create-nexi-payment.js).
     else if (/^TS[A-Z0-9]{18,25}$/.test(sid)) paid = await fromNexi(sid);
     else if (/^BW[A-Z0-9]{18,25}$/.test(sid)) paid = await fromBank(sid);
+    else if (/^PP[A-Z0-9]{18,25}$/.test(sid)) paid = await fromPaypalOrder(sid);
     else if (b.paypal && b.paypal.orderID) paid = fromPaypal(b.paypal);
     else { res.status(400).json({ error: 'Ordine non trovato.' }); return; }
     if (paid.error) { res.status(paid.status || 400).json({ error: paid.error }); return; }
