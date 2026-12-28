@@ -24,7 +24,6 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="stylesheet" href="_ds/modernist-265b41d5-1cb3-49cc-9ae4-806afd25a945/styles.css">
 <script src="_ds/modernist-265b41d5-1cb3-49cc-9ae4-806afd25a945/_ds_bundle.js"></script>
-<script src="https://www.paypal.com/sdk/js?client-id=AcfKh7__fZxzxaPOuwNjQqF3dvY1bUeLjfv7IoVp907QW3GrH_-6Vw8IdJ6EfjZ2Brokd6HF7_mtbAPI&currency=EUR"></script>
 <style>
 :root, body {
   --color-accent: #46433f; --color-accent-100: #ececeb; --color-accent-200: #d6d5d4; --color-accent-300: #b7b5b3;
@@ -513,31 +512,61 @@ class Component extends DCLogic {
     }];
   }
 
+  /* PayPal: il pulsante usa lo stesso Client ID del server (api/paypal-config). L'ordine lo crea il server
+     con i prezzi del listino (api/create-paypal-order) e lo incassa il server (api/paypal-capture),
+     che manda anche le email d'ordine con DDT e file, come per Nexi. */
+  loadPaypalSdk() {
+    if (window.__tsPaypalSdk) return window.__tsPaypalSdk;
+    window.__tsPaypalSdk = fetch('/api/paypal-config')
+      .then((r) => (r.ok ? r.json() : {}))
+      .then((d) => new Promise((resolve, reject) => {
+        if (!d || !d.clientId) { reject(new Error('PayPal non configurato')); return; }
+        const sc = document.createElement('script');
+        sc.src = 'https://www.paypal.com/sdk/js?client-id=' + encodeURIComponent(d.clientId) + '&currency=EUR&intent=capture&locale=it_IT';
+        sc.onload = () => resolve(window.paypal);
+        sc.onerror = () => reject(new Error('PayPal SDK'));
+        document.head.appendChild(sc);
+      }));
+    return window.__tsPaypalSdk;
+  }
+
   mountPaypalWhenReady(attempts) {
     attempts = attempts || 0;
-    if (typeof paypal === 'undefined') {
-      if (attempts > 40) return;
-      setTimeout(() => this.mountPaypalWhenReady(attempts + 1), 250);
-      return;
-    }
     const el = document.getElementById('paypal-checkout-slot');
-    if (!el) { setTimeout(() => this.mountPaypalWhenReady(attempts + 1), 250); return; }
-    el.innerHTML = '';
-    paypal.Buttons({
-      style: { layout: 'horizontal', color: 'gold', shape: 'rect', height: 45, tagline: false },
-      createOrder: (data, actions) => {
-        const err = this.validate();
-        if (err) { this.setState({ errorMsg: err }); return Promise.reject(new Error(err)); }
-        const shippingFee = this.computeShippingFee();
-        const total = ((parseFloat(this.state.productPrice) || 0) + shippingFee).toFixed(2);
-        return actions.order.create({ purchase_units: [{ amount: { value: total, currency_code: 'EUR' }, description: this.state.productName }] });
-      },
-      onApprove: (data, actions) => actions.order.capture().then((details) => {
-        this.stashOrder(this.computeShippingFee());
-        window.location.href = '/grazie.html?token=' + (details.id || '') + '&via=paypal';
-      }),
-      onError: () => this.setState({ errorMsg: 'Pagamento PayPal non riuscito, riprova.' }),
-    }).render('#paypal-checkout-slot');
+    if (!el) { if (attempts < 40) setTimeout(() => this.mountPaypalWhenReady(attempts + 1), 250); return; }
+    this.loadPaypalSdk().then((paypal) => {
+      if (!paypal || !document.getElementById('paypal-checkout-slot')) return;
+      document.getElementById('paypal-checkout-slot').innerHTML = '';
+      paypal.Buttons({
+        style: { layout: 'horizontal', color: 'gold', shape: 'rect', height: 45, tagline: false },
+        createOrder: async () => {
+          const err = this.validate();
+          if (err) { this.setState({ errorMsg: err }); throw new Error(err); }
+          this.setState({ errorMsg: null });
+          this.stashOrder(this.computeShippingFee());
+          const res = await fetch('/api/create-paypal-order', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(this.paymentBody()) });
+          const d = await res.json().catch(() => ({}));
+          if (!res.ok || !d.id || !d.ref) { const m = d.error || 'PayPal non disponibile, riprova o paga con carta.'; this.paypalErr = m; this.setState({ errorMsg: m }); throw new Error(m); }
+          this.paypalRef = d.ref;
+          return d.id;
+        },
+        onApprove: async (data, actions) => {
+          this.paypalErr = null;
+          this.setState({ submitting: true, errorMsg: null });
+          const res = await fetch('/api/paypal-capture', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ orderID: data.orderID, ref: this.paypalRef }) });
+          const d = await res.json().catch(() => ({}));
+          // Carta rifiutata nella finestra PayPal: il cliente può sceglierne un'altra senza ricominciare.
+          if (d.issue === 'INSTRUMENT_DECLINED' && actions && actions.restart) { this.setState({ submitting: false }); return actions.restart(); }
+          if (!res.ok || !d.url) { this.setState({ submitting: false, errorMsg: d.error || 'Pagamento PayPal non riuscito, riprova.' }); return; }
+          window.location.href = d.url;
+        },
+        onCancel: () => this.setState({ errorMsg: 'Pagamento PayPal annullato: nessun addebito.' }),
+        onError: () => this.setState({ submitting: false, errorMsg: this.paypalErr || 'Pagamento PayPal non riuscito, riprova.' }),
+      }).render('#paypal-checkout-slot');
+    }).catch(() => {
+      const slot = document.getElementById('paypal-checkout-slot');
+      if (slot) slot.innerHTML = '<p style="font-size:13px;color:#636366;text-align:center;margin:0;">PayPal non è disponibile in questo momento: paga con carta.</p>';
+    });
   }
 
   /* Stessa regola del server (serverShippingFee in api/create-checkout-session.js). */
@@ -591,14 +620,9 @@ class Component extends DCLogic {
     if (window.gtag) gtag('event', 'begin_checkout', { currency: 'EUR', value });
   }
 
-  async submit(e, via) {
-    e.preventDefault();
-    const err = this.validate();
-    if (err) { this.setState({ errorMsg: err }); return; }
-    this.setState({ submitting: true, errorMsg: null });
+  /* Body per le API di pagamento (Nexi, PayPal, Stripe, bonifico): stesse chiavi per tutte. */
+  paymentBody() {
     const { productId, email, ship, shipZone, shipCountry, useSender, sender, orderBody, cartItems } = this.state;
-    const shippingFee = this.computeShippingFee();
-    this.stashOrder(shippingFee);
     // Con più righe si manda `items`; l'API ricalcola ogni prezzo dal listino server.
     let payload;
     if (cartItems && cartItems.length > 1) {
@@ -616,24 +640,34 @@ class Component extends DCLogic {
       payload = { ...(orderBody || { productId }) };
     }
     const ue = shipZone === 'ue';
+    return {
+      ...payload,
+      shippingZone: ue ? 'ue' : 'it',
+      // Passo 1: solo consegna. Il destinatario fa da intestatario provvisorio per DDT ed etichetta UPS;
+      // i dati di fattura veri arrivano dopo il pagamento (grazie.html → api/invoice-details).
+      invLater: true,
+      customer: {
+        invType: 'privato', name: ship.name.trim(), email: String(email).trim(), phone: ship.phone.trim(),
+        address: ship.address.trim(), cap: ship.cap.trim(), city: ship.city.trim(),
+        province: String(ship.province || '').trim().toUpperCase(), country: ue ? shipCountry : 'IT',
+      },
+      shipping: { sameAsBilling: true, notes: ship.notes || '' },
+      sender: useSender ? { use: true, ...sender } : { use: false },
+    };
+  }
+
+  async submit(e, via) {
+    e.preventDefault();
+    const err = this.validate();
+    if (err) { this.setState({ errorMsg: err }); return; }
+    this.setState({ submitting: true, errorMsg: null });
+    const shippingFee = this.computeShippingFee();
+    this.stashOrder(shippingFee);
     try {
       const res = await fetch(via === 'nexi' ? '/api/create-nexi-payment' : via === 'bank' ? '/api/create-bank-order' : '/api/create-checkout-session', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          ...payload,
-          shippingZone: ue ? 'ue' : 'it',
-          // Passo 1: solo consegna. Il destinatario fa da intestatario provvisorio per DDT ed etichetta UPS;
-          // i dati di fattura veri arrivano dopo il pagamento (grazie.html → api/invoice-details).
-          invLater: true,
-          customer: {
-            invType: 'privato', name: ship.name.trim(), email: String(email).trim(), phone: ship.phone.trim(),
-            address: ship.address.trim(), cap: ship.cap.trim(), city: ship.city.trim(),
-            province: String(ship.province || '').trim().toUpperCase(), country: ue ? shipCountry : 'IT',
-          },
-          shipping: { sameAsBilling: true, notes: ship.notes || '' },
-          sender: useSender ? { use: true, ...sender } : { use: false },
-        }),
+        body: JSON.stringify(this.paymentBody()),
       });
       const ct = res.headers.get('content-type') || '';
       if (!ct.includes('application/json')) {
