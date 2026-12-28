@@ -213,8 +213,10 @@ class Component extends DCLogic {
     const priceAt = (r, i) => (q && q.rows[i] ? q.rows[i].price : (parseFloat(r.price) || 0));
     const qtyOf = (r) => Math.max(0, parseInt(((r.body || {}).formula || {}).qty, 10) || 0);
     const subtotal = q ? q.subtotal : items.reduce((s, r) => s + (parseFloat(r.price) || 0), 0);
-    const shipping = subtotal >= 50 ? 0 : 8;
-    const missing = subtotal > 0 && subtotal < 50 ? 50 - subtotal : 0;
+    // Stessa regola del checkout e del server (serverShippingFee): il prodotto di test non paga spedizione.
+    const onlyTest = items.length > 0 && items.every((r) => r.id === 'test-settimanale');
+    const shipping = onlyTest || subtotal >= 50 ? 0 : 8;
+    const missing = !onlyTest && subtotal > 0 && subtotal < 50 ? 50 - subtotal : 0;
     // Ordine minimo per modello: conta il totale di uomo + donna + bambino dello stesso modello.
     const short = window.tsCart && window.tsCart.belowMin ? window.tsCart.belowMin(items) : [];
     return {
