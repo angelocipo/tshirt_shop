@@ -212,6 +212,9 @@ module.exports = async (req, res) => {
       let ups = { attachment: null, html: '' };
       try { const U = require('./_ups-csv'); ups = U.upsEmailParts(U.buildUpsCsv(order, md, { phone: md.inv_phone || session.customer_details?.phone, email: buyerEmail })); }
       catch (upsErr) { console.error('UPS file FAILED for order', order.number, upsErr); }
+      let packlink = { attachment: null, html: '' };
+      try { const PL = require('./_packlink-csv'); packlink = PL.packlinkEmailParts(PL.buildPacklinkCsv(order, md, { phone: md.inv_phone || session.customer_details?.phone, email: buyerEmail })); }
+      catch (e) { console.error('Packlink file FAILED for', order.number, e); }
       let ddt = { attachment: null, html: '' };
       try { const D = require('./_ddt'); ddt = D.ddtEmailParts(await D.buildDdtPdf(order, md)); }
       catch (e) { console.error('DDT FAILED for order', order.number, e); }
@@ -225,8 +228,8 @@ module.exports = async (req, res) => {
         await sendEmail({
           to: OWNER_EMAIL,
           subject: `Nuovo ordine #${order.number} — € ${total.toFixed(2)}${design.attachments.length ? ` — ${design.attachments.length} file` : ''}${invoice ? ` — bozza fattura ${invoice.invoiceNumber}` : ''}`,
-          html: summaryHtml.replace('</body></html>', ownerBlockHtml(order, buyerEmail, session, design.attachments.length) + inv.html + ddt.html + ups.html + '</body></html>'),
-          attachments: [...design.attachments, inv.attachment, ddt.attachment, ups.attachment].filter(Boolean),
+          html: summaryHtml.replace('</body></html>', ownerBlockHtml(order, buyerEmail, session, design.attachments.length) + inv.html + ddt.html + ups.html + packlink.html + '</body></html>'),
+          attachments: [...design.attachments, inv.attachment, ddt.attachment, ups.attachment, packlink.attachment].filter(Boolean),
         });
         console.log('Owner notification sent to', OWNER_EMAIL, 'with', design.attachments.length, 'file(s)');
         // Delete only after the mail with the files went out — otherwise a Stripe retry can resend them.

@@ -89,6 +89,9 @@ module.exports = async (req, res) => {
     let ups = { attachment: null, html: '' };
     try { const U = require('./_ups-csv'); ups = U.upsEmailParts(U.buildUpsCsv(order, md, { phone: md.inv_phone, email })); }
     catch (e) { console.error('UPS file FAILED for', order.number, e); }
+    let packlink = { attachment: null, html: '' };
+    try { const PL = require('./_packlink-csv'); packlink = PL.packlinkEmailParts(PL.buildPacklinkCsv(order, md, { phone: md.inv_phone, email })); }
+    catch (e) { console.error('Packlink file FAILED for', order.number, e); }
     let ddt = { attachment: null, html: '' };
     try { const D = require('./_ddt'); ddt = D.ddtEmailParts(await D.buildDdtPdf(order, md)); }
     catch (e) { console.error('DDT FAILED for', order.number, e); }
@@ -99,8 +102,8 @@ module.exports = async (req, res) => {
       await W.sendEmail({
         to: W.OWNER_EMAIL,
         subject: `Nuovo ordine #${order.number} (BONIFICO DA VERIFICARE) — € ${total.toFixed(2)}${design.attachments.length ? ` — ${design.attachments.length} file` : ''}`,
-        html: summaryHtml.replace(bankEmailRow(order.number, total), '').replace('</body></html>', warn + W.ownerBlockHtml(order, email, { metadata: md }, design.attachments.length) + ddt.html + ups.html + '</body></html>'),
-        attachments: [...design.attachments, ddt.attachment, ups.attachment].filter(Boolean),
+        html: summaryHtml.replace(bankEmailRow(order.number, total), '').replace('</body></html>', warn + W.ownerBlockHtml(order, email, { metadata: md }, design.attachments.length) + ddt.html + ups.html + packlink.html + '</body></html>'),
+        attachments: [...design.attachments, ddt.attachment, ups.attachment, packlink.attachment].filter(Boolean),
       });
       if (design.urls.length) { try { const { del } = require('@vercel/blob'); await del(design.urls); } catch (e) { console.error('Blob delete failed', e); } }
     } catch (e) { console.error('Owner bank notification FAILED', orderId, e); }
