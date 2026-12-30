@@ -69,9 +69,6 @@ module.exports = async (req, res) => {
         inv = CI.draftEmailParts(invoice);
       } catch (e) { console.error('Invoice draft FAILED for', order.number, e); }
     }
-    let ups = { attachment: null, html: '' };
-    try { const U = require('./_ups-csv'); ups = U.upsEmailParts(U.buildUpsCsv(order, md, { phone: md.inv_phone, email: buyerEmail })); }
-    catch (e) { console.error('UPS file FAILED for', order.number, e); }
     let packlink = { attachment: null, html: '' };
     try { const PL = require('./_packlink-csv'); packlink = PL.packlinkEmailParts(PL.buildPacklinkCsv(order, md, { phone: md.inv_phone, email: buyerEmail })); }
     catch (e) { console.error('Packlink file FAILED for', order.number, e); }
@@ -84,8 +81,8 @@ module.exports = async (req, res) => {
       await W.sendEmail({
         to: W.OWNER_EMAIL,
         subject: `Nuovo ordine #${order.number} (Nexi) — € ${total.toFixed(2)}${design.attachments.length ? ` — ${design.attachments.length} file` : ''}${invoice ? ` — bozza fattura ${invoice.invoiceNumber}` : ''}`,
-        html: summaryHtml.replace('</body></html>', W.ownerBlockHtml(order, buyerEmail, { metadata: md }, design.attachments.length) + inv.html + ddt.html + ups.html + packlink.html + '</body></html>'),
-        attachments: [...design.attachments, inv.attachment, ddt.attachment, ups.attachment, packlink.attachment].filter(Boolean),
+        html: summaryHtml.replace('</body></html>', W.ownerBlockHtml(order, buyerEmail, { metadata: md }, design.attachments.length) + inv.html + ddt.html + packlink.html + '</body></html>'),
+        attachments: [...design.attachments, inv.attachment, ddt.attachment, packlink.attachment].filter(Boolean),
       });
       console.log('Owner notification sent to', W.OWNER_EMAIL, 'with', design.attachments.length, 'file(s)');
       const { put, del } = require('@vercel/blob');

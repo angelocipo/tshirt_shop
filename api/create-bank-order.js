@@ -31,7 +31,7 @@ module.exports = async (req, res) => {
     const amountCents = Math.round(lines.reduce((t, l) => t + l.unitPrice * l.quantity, 0) * 100);
     if (amountCents <= 0) { res.status(400).json({ error: 'Importo non valido' }); return; }
 
-    // Stesse chiavi dei metadata Stripe/Nexi, così email, DDT e UPS si costruiscono allo stesso modo.
+    // Stesse chiavi dei metadata Stripe/Nexi, così email, DDT e Packlink si costruiscono allo stesso modo.
     const md = {
       inv_type: c.invType || 'privato', inv_name: c.name || '', inv_email: email, inv_company: c.company || '',
       inv_vat: c.vat || '', inv_cf: c.cf || '', inv_pec: c.pec || '', inv_sdi: c.sdi || '',
@@ -84,11 +84,8 @@ module.exports = async (req, res) => {
       await W.sendEmail({ to: email, subject: `Ordine #${order.number} — coordinate per il bonifico — Tshirt Shop Online`, html: summaryHtml });
     } catch (e) { console.error('Buyer bank email FAILED', orderId, e); }
 
-    // Titolare: stessi allegati di un ordine pagato (DDT, file UPS, file del cliente). La fattura NO:
+    // Titolare: stessi allegati di un ordine pagato (DDT, file Packlink PRO, file del cliente). La fattura NO:
     // i dati arrivano dal passo 2 e va emessa solo dopo l'accredito.
-    let ups = { attachment: null, html: '' };
-    try { const U = require('./_ups-csv'); ups = U.upsEmailParts(U.buildUpsCsv(order, md, { phone: md.inv_phone, email })); }
-    catch (e) { console.error('UPS file FAILED for', order.number, e); }
     let packlink = { attachment: null, html: '' };
     try { const PL = require('./_packlink-csv'); packlink = PL.packlinkEmailParts(PL.buildPacklinkCsv(order, md, { phone: md.inv_phone, email })); }
     catch (e) { console.error('Packlink file FAILED for', order.number, e); }
@@ -102,8 +99,8 @@ module.exports = async (req, res) => {
       await W.sendEmail({
         to: W.OWNER_EMAIL,
         subject: `Nuovo ordine #${order.number} (BONIFICO DA VERIFICARE) — € ${total.toFixed(2)}${design.attachments.length ? ` — ${design.attachments.length} file` : ''}`,
-        html: summaryHtml.replace(bankEmailRow(order.number, total), '').replace('</body></html>', warn + W.ownerBlockHtml(order, email, { metadata: md }, design.attachments.length) + ddt.html + ups.html + packlink.html + '</body></html>'),
-        attachments: [...design.attachments, ddt.attachment, ups.attachment, packlink.attachment].filter(Boolean),
+        html: summaryHtml.replace(bankEmailRow(order.number, total), '').replace('</body></html>', warn + W.ownerBlockHtml(order, email, { metadata: md }, design.attachments.length) + ddt.html + packlink.html + '</body></html>'),
+        attachments: [...design.attachments, ddt.attachment, packlink.attachment].filter(Boolean),
       });
       if (design.urls.length) { try { const { del } = require('@vercel/blob'); await del(design.urls); } catch (e) { console.error('Blob delete failed', e); } }
     } catch (e) { console.error('Owner bank notification FAILED', orderId, e); }
