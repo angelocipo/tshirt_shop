@@ -1,6 +1,6 @@
 // Vercel serverless function — POST /api/invoice-details
 // Passo 2 del checkout: dopo il pagamento il cliente inserisce i dati di fatturazione nella pagina grazie.html.
-// Body: { session_id: 'cs_…' } (Stripe) | { session_id: 'TS…', via: 'nexi' } (Nexi) | { session_id: 'PP…' } (PayPal) | { paypal: { orderID, lines, total } },
+// Body: { session_id: 'cs_…' } (Stripe) | { session_id: 'TS…', via: 'nexi' } (Nexi) | { session_id: 'PP…' } (PayPal),
 // più { customer: { type, name, email, company, vat, cf, pec, sdi, address, cap, city, province, country } }.
 // Verifica che l'ordine sia pagato, prepara la bozza FatturaPA (create-invoice.js) e la manda al titolare
 // nell'email «Dati fattura ordine #REF». Nessun dato del cliente viene salvato sul server.
@@ -108,21 +108,6 @@ async function fromBank(id) {
   };
 }
 
-// PayPal: il sito non ha le credenziali API PayPal, quindi non può verificare l'incasso.
-// Righe e importo arrivano dal browser del cliente: l'email al titolare lo segnala in evidenza.
-function fromPaypal(p) {
-  const orderID = clip(p.orderID, 40);
-  if (!/^[A-Z0-9]{10,40}$/.test(orderID)) return { error: 'Ordine non valido.', status: 400 };
-  const lines = (Array.isArray(p.lines) ? p.lines : []).slice(0, 20).map((l) => ({
-    description: clip(l.description || l.name || 'Articolo', 300), quantity: 1, unitPrice: Math.max(0, Number(l.price) || 0), vatRate: 22,
-  }));
-  const ship = Math.max(0, Number(p.shippingFee) || 0);
-  if (ship > 0) lines.push({ description: 'Spedizione', quantity: 1, unitPrice: ship, vatRate: 22 });
-  const totalCents = Math.round(lines.reduce((t, l) => t + l.unitPrice, 0) * 100);
-  if (!lines.length || totalCents <= 0) return { error: 'Ordine non valido.', status: 400 };
-  return { id: orderID, totalCents, lines, payment: { method: 'paypal', date: new Date() }, label: 'PayPal (non verificato dal sito)', unverified: true };
-}
-
 module.exports = async (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
   if (req.method !== 'POST') { res.status(405).json({ error: 'Method not allowed' }); return; }
@@ -146,7 +131,8 @@ module.exports = async (req, res) => {
     else if (/^TS[A-Z0-9]{18,25}$/.test(sid)) paid = await fromNexi(sid);
     else if (/^BW[A-Z0-9]{18,25}$/.test(sid)) paid = await fromBank(sid);
     else if (/^PP[A-Z0-9]{18,25}$/.test(sid)) paid = await fromPaypalOrder(sid);
-    else if (b.paypal && b.paypal.orderID) paid = fromPaypal(b.paypal);
+    // Vecchio percorso PayPal lato browser ({ paypal: { orderID, lines } }) rimosso: importi decisi dal cliente,
+    // nessuna verifica. Dal 28/12/2026 PayPal passa da create-paypal-order + paypal-capture (session_id PP…).
     else { res.status(400).json({ error: 'Ordine non trovato.' }); return; }
     if (paid.error) { res.status(paid.status || 400).json({ error: paid.error }); return; }
 
